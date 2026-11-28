@@ -1261,6 +1261,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 .reference-supplement .ref-section .ref-section{margin:0}
 @media(max-width:768px){.reference-notes-root{max-width:none}.reference-notes-root .classification-note>summary{padding:12px;min-height:52px;font-size:12px}.reference-notes-root .classification-note-body{padding:10px 12px 16px}.reference-supplement .ref-topic-toggle{padding:12px;font-size:12px}.reference-supplement .conspect-card{min-width:0}}
 
+.reference-drug-search{display:grid;gap:6px;margin:0 0 20px}
+.reference-drug-search label{font-weight:600;font-size:14px}
+.reference-drug-search input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
+.reference-drug-search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -3629,7 +3633,7 @@ REFERENCE_CARDS.forEach(card=>{
   if(card.title==='Деполяризующие миорелаксанты')card.drugs=['Суксаметония йодид/хлорид'];
   card.drugs=card.drugs.map(drug=>CLASSIFICATION_DRUG_LABELS[drug]||drug);
 });
-function renderReferenceClassification(cards,depth=0){
+function renderReferenceClassification(cards,depth=0,query=""){
   const labels=depth===0?orderReferenceHeadings([...new Set(cards.map(r=>r.classificationPath[depth]).filter(Boolean))]):[...new Set(cards.map(r=>r.classificationPath[depth]).filter(Boolean))];
   return labels.map(label=>{
     const subset=cards.filter(r=>r.classificationPath[depth]===label);
@@ -3637,7 +3641,7 @@ function renderReferenceClassification(cards,depth=0){
     if(leaf){
       const drugLinks=subset.flatMap(card=>{
         const cardIndex=REFERENCE_CARDS.indexOf(card);
-        return card.drugs.map((drug,drugIndex)=>`<button type="button" class="classification-drug-link" onclick="openClassificationDrugCard(${cardIndex},${drugIndex})">${drug}</button>`);
+        return card.drugs.flatMap((drug,drugIndex)=>referenceDrugMatches(drug,query)?[`<button type="button" class="classification-drug-link" onclick="openClassificationDrugCard(${cardIndex},${drugIndex})">${drug}</button>`]:[]);
       });
       return `<section class="classification-document-group">
         <h${Math.min(depth+2,5)} class="classification-document-heading">${label}</h${Math.min(depth+2,5)}>
@@ -3647,7 +3651,7 @@ function renderReferenceClassification(cards,depth=0){
     const headingLevel=Math.min(depth+1,4);
     return `<section class="classification-document-section classification-depth-${depth}">
       <h${headingLevel} class="classification-document-heading">${label}</h${headingLevel}>
-      ${renderReferenceClassification(subset,depth+1)}
+      ${renderReferenceClassification(subset,depth+1,query)}
     </section>`;
   }).join('');
 }
@@ -3828,6 +3832,20 @@ function renderClassificationNotes(cards,depth=0){
       : `<section><h${Math.min(depth+2,6)} class="conspect-card-title">${escapeHtml(heading)}</h${Math.min(depth+2,6)}>${renderClassificationNotes(subset,depth+1)}</section>`}`
   }).join('');
 }
+let referenceDrugQuery='';
+function referenceDrugMatches(drug,query){
+  const normalize=value=>value.toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ').trim();
+  return normalize(drug).includes(normalize(query));
+}
+function renderReferenceDrugResults(){
+  const query=referenceDrugQuery.trim();
+  const cards=REFERENCE_CARDS.filter(card=>card.drugs.some(drug=>referenceDrugMatches(drug,query)));
+  return cards.length?renderReferenceClassification(cards,0,query):'<p role="status">Препараты не найдены. Проверь название.</p>';
+}
+function searchReferenceDrugs(value){
+  referenceDrugQuery=value;
+  document.getElementById('referenceDrugResults').innerHTML=renderReferenceDrugResults();
+}
 function renderReference(){
   return `
     <div class="ref-subtabs">
@@ -3839,7 +3857,11 @@ function renderReference(){
       ${renderClassificationNotes(REFERENCE_CARDS)}
     </div>
     <div class="classification-document" style="display:${state.refTab==='drugs'?'block':'none'}">
-      ${renderReferenceClassification(REFERENCE_CARDS)}
+      <div class="reference-drug-search">
+        <label for="referenceDrugSearch">Поиск препарата</label>
+        <input id="referenceDrugSearch" type="search" autocomplete="off" placeholder="Название или часть названия" value="${escapeHtml(referenceDrugQuery)}" oninput="searchReferenceDrugs(this.value)" aria-controls="referenceDrugResults">
+      </div>
+      <div id="referenceDrugResults">${renderReferenceDrugResults()}</div>
     </div>
   `;
 }
