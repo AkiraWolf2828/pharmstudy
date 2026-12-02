@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v18';
+const CACHE = 'pharmstudy-offline-v19';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const home = new URL('index.html', self.registration.scope).href;
@@ -8,8 +8,8 @@ const appIcon = new URL('pharmstudy-icon-v4.svg', self.registration.scope).href;
 const manifest = new URL('manifest.webmanifest', self.registration.scope).href;
 const heart = new URL('heart-3d-v2.html', self.registration.scope).href;
 const oldHeart = new URL('heart-3d-v1.html', self.registration.scope).href;
-const lungs=new URL('lungs-3d-v3.html',self.registration.scope).href;
-const oldLungs=['lungs-3d-v2.html','lungs-3d-v1.html'].map(file=>new URL(file,self.registration.scope).href);
+const lungs=new URL('lungs-3d-v4.html',self.registration.scope).href;
+const oldLungs=['lungs-3d-v3.html','lungs-3d-v2.html','lungs-3d-v1.html'].map(file=>new URL(file,self.registration.scope).href);
 const assets = [home, synapse, authorLogo, appIcon, manifest];
 
 self.addEventListener('install', event => {

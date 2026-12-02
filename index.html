@@ -2741,8 +2741,8 @@ function renderClassifyReport(){
       <button class="next-btn" style="background:transparent;color:var(--text-muted);margin-top:8px;box-shadow:none" onclick="setScreen('dashboard')">На главную</button>
     </div>`;
 }
-const LUNGS_3D_FILE='./lungs-3d-v3.html';
-const LUNGS_3D_LEGACY=['./lungs-3d-v2.html','./lungs-3d-v1.html'];
+const LUNGS_3D_FILE='./lungs-3d-v4.html';
+const LUNGS_3D_LEGACY=['./lungs-3d-v3.html','./lungs-3d-v2.html','./lungs-3d-v1.html'];
 const LUNGS_3D_CACHE='pharmstudy-lungs-v1';
 const LUNGS_TEXT={
   "normal": {
@@ -2873,7 +2873,7 @@ async function startLungs3D(){
    updateLungsStatus(saved?'3D лёгких сохранено для работы без интернета.':'Загружаю и сохраняю 3D лёгких…');
    const frame=document.createElement('iframe');
    frame.title='Лёгкие в 3D: дыхание, бронхиальное дерево и действие препаратов';
-   frame.src=legacy||LUNGS_3D_FILE;frame.dataset.legacy=String(legacy);frame.hidden=true;
+   frame.src=legacy||LUNGS_3D_FILE;frame.dataset.legacy=String(legacy);
    frame.addEventListener('error',()=>{
      if(frame.isConnected)showLungsText('Не удалось открыть 3D лёгких. Ниже текстовое описание.',navigator.onLine);
    },{once:true});
