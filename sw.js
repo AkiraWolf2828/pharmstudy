@@ -1,11 +1,12 @@
-const CACHE = 'pharmstudy-offline-v13';
+const CACHE = 'pharmstudy-offline-v14';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const home = new URL('index.html', self.registration.scope).href;
 const synapse = new URL('adrenergic-synapse.html', self.registration.scope).href;
 const authorLogo = new URL('pharmstudy-author-hq-v1.svg', self.registration.scope).href;
 const appIcon = new URL('pharmstudy-icon-v4.svg', self.registration.scope).href;
 const manifest = new URL('manifest.webmanifest', self.registration.scope).href;
-const heart = new URL('heart-3d-v1.html', self.registration.scope).href;
+const heart = new URL('heart-3d-v2.html', self.registration.scope).href;
+const oldHeart = new URL('heart-3d-v1.html', self.registration.scope).href;
 const assets = [home, synapse, authorLogo, appIcon, manifest];
 
 self.addEventListener('install', event => {
@@ -28,7 +29,7 @@ function getHeartBundle(){
     const response=await fetch(heart,{cache:'no-cache',signal:AbortSignal.timeout(28000)});
     if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return Response.error();
     // Cache the single complete, versioned package, including code, geometry and the static fallback.
-    try{await cache.put(heart,response.clone());}catch{}
+    try{await cache.put(heart,response.clone());await cache.delete(oldHeart);}catch{}
     return response;
   })().catch(()=>Response.error()).finally(()=>{heartDownload=null;});
   return heartDownload.then(response=>response.clone());
@@ -46,6 +47,7 @@ self.addEventListener('fetch', event => {
   if(event.request.method !== 'GET') return;
   const shell = url.origin + url.pathname;
   if(shell===heart){event.respondWith(getHeartBundle());return;}
+  if(shell===oldHeart){event.respondWith(caches.open(VISUAL_CACHE).then(async cache=>(await cache.match(oldHeart))||fetch(event.request)));return;}
   const asset = shell === self.registration.scope ? home : shell;
   if(!assets.includes(asset)) return;
   event.respondWith((async () => {

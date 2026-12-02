@@ -2928,7 +2928,8 @@ function renderEyeSection(mode){
   </svg>`;
 }
 
-const HEART_3D_FILE='./heart-3d-v1.html';
+const HEART_3D_FILE='./heart-3d-v2.html';
+const HEART_3D_LEGACY='./heart-3d-v1.html';
 const HEART_3D_CACHE='pharmstudy-visuals-v1';
 let heart3DReady=false;
 let heart3DStatus='';
@@ -2939,11 +2940,11 @@ function updateHeart3DStatus(status){
   const save=document.getElementById('heart3DSave');
   if(save)save.hidden=heart3DReady;
 }
-async function checkHeart3DCache(){
+async function checkHeart3DCache(file=HEART_3D_FILE){
   try{
     if(!('caches' in window)||!(await caches.has(HEART_3D_CACHE)))return false;
     const cache=await caches.open(HEART_3D_CACHE);
-    return !!(await cache.match(new URL(HEART_3D_FILE,document.baseURI).href));
+    return !!(await cache.match(new URL(file,document.baseURI).href));
   }catch{return false;}
 }
 function heart3DPrompt(){
@@ -2989,10 +2990,13 @@ async function toggleHeart3D(){
   if(target.querySelector('iframe')){closeHeart3D();return;}
   heart3DReady=await checkHeart3DCache();
   if(!target.isConnected)return;
-  if(!navigator.onLine&&!heart3DReady){updateHeart3DStatus(heart3DPrompt());return;}
+  const legacy=!navigator.onLine&&!heart3DReady&&await checkHeart3DCache(HEART_3D_LEGACY);
+  if(!target.isConnected)return;
+  if(!navigator.onLine&&!heart3DReady&&!legacy){updateHeart3DStatus(heart3DPrompt());return;}
+  if(legacy)updateHeart3DStatus('Доступна предыдущая 3D-модель. Новые сценарии сохранятся при подключении к интернету.');
   const iframe=document.createElement('iframe');
-  iframe.title='Сердце в 3D: анатомия и сокращения';
-  iframe.src=HEART_3D_FILE;
+  iframe.title='Сердце в 3D: анатомия, сокращения и механизмы препаратов';
+  iframe.src=legacy?HEART_3D_LEGACY:HEART_3D_FILE;
   iframe.hidden=true;
   iframe.addEventListener('error',()=>{
     if(!iframe.isConnected)return;
@@ -3026,6 +3030,12 @@ window.addEventListener('message',event=>{
     closeHeart3D();updateHeart3DStatus('Этот браузер не смог открыть 3D. Доступна 2D-схема.');
   }
 });
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('controllerchange',async()=>{
+    const registration=await navigator.serviceWorker.getRegistration();
+    if(registration)queueHeart3DOffline(registration);
+  });
+}
 function heart3DEntry(){
   return `<div class="heart-3d-entry">
     <div class="heart-3d-actions">
