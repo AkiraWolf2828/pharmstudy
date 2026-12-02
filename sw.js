@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v14';
+const CACHE = 'pharmstudy-offline-v15';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const home = new URL('index.html', self.registration.scope).href;
 const synapse = new URL('adrenergic-synapse.html', self.registration.scope).href;

@@ -1086,7 +1086,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
  .heart-3d-entry{margin:0 auto 10px;max-width:1080px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
  .heart-3d-actions{display:flex;flex-wrap:wrap;gap:6px}
  .heart-3d-actions button{min-height:40px}
- .heart-3d-actions button[hidden],#heart2DView[hidden]{display:none}
+ .heart-3d-actions button[hidden]{display:none}
  .heart-3d-entry p{margin:7px 0 0;color:var(--text-muted);font-size:12px;line-height:1.35}
  #heart3DView iframe{display:block;width:100%;height:760px;margin:0 auto;border:0;border-radius:16px;background:#191826}
  #heart3DView iframe[hidden]{display:none}
@@ -1094,11 +1094,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
  .organ-signal{opacity:0}
  .organ-scene.playing .organ-signal{animation:organ-signal 4s ease-in-out infinite}
  .organ-scene.playing.iris .organ-effect{animation:organ-iris 4s ease infinite}
- .organ-scene.playing.heartbeat .organ-effect{animation:organ-heart 4s ease infinite}
  .organ-scene.playing.shorten .organ-effect{animation:organ-shorten 4s ease infinite}
  @keyframes organ-signal{0%{transform:translateX(0);opacity:0}5%{opacity:1}21%{transform:translateX(26px);opacity:1}25%,100%{transform:translateX(26px);opacity:0}}
  @keyframes organ-iris{0%,25%,100%{transform:scale(1)}55%,75%{transform:scale(.52)}}
- @keyframes organ-heart{0%,25%,48%,71%,94%,100%{transform:scale(1)}36%,59%,82%{transform:scale(.86)}}
  @keyframes organ-shorten{0%,25%,100%{transform:scale(1)}54%,75%{transform:scale(.76,1.23)}}
  @media(prefers-reduced-motion:reduce){.organ-scene.playing *{animation:none!important}.organ-scene.iris .organ-effect{transform:scale(.52)}.organ-scene.shorten .organ-effect{transform:scale(.76,1.23)}}
  .classification-notes{max-width:860px;margin:0 auto 22px}
@@ -2866,26 +2864,7 @@ const ORGAN_SCENES={
     className:'iris', receptor:'М₃', mediator:'АХ', tissue:'Сфинктер зрачка',
     description:'Ацетилхолин из парасимпатического окончания активирует М₃-рецепторы сфинктера зрачка. Круговая мышца сокращается, зрачок сужается (миоз).'
   },
-  heart:{
-    name:'Сердце', organ:`
-      <g fill="none" stroke-linecap="round">
-        <path d="M380 118V79" stroke="#88b9d8" stroke-width="15"/>
-        <path d="M441 141L441 89Q441 64 467 65Q484 66 492 79" stroke="#e9a1bd" stroke-width="14"/>
-        <path d="M404 144L408 98Q408 87 397 86L354 86" stroke="#8abbdc" stroke-width="13"/>
-        <path d="M466 118L510 105M465 129L511 128" stroke="#e9a1bd" stroke-width="8"/>
-      </g>
-      <path d="M390 103Q365 96 358 114Q349 133 367 148L398 147Q411 122 390 103Z" fill="#758fbd" stroke="#bbd3ed" stroke-width="2"/>
-      <path d="M445 113Q467 93 487 110Q499 126 486 144L452 152Q436 138 445 113Z" fill="#d486a1" stroke="#f8c7d7" stroke-width="2"/>
-      <g class="organ-effect" style="transform-origin:427px 145px">
-        <path d="M390 141Q355 145 366 174Q381 205 443 229Q422 204 422 184Q417 158 390 141Z" fill="#8b78af" stroke="#dad0ee" stroke-width="2.5"/>
-        <path d="M443 145Q473 132 492 150Q509 176 482 206L443 229Q422 206 419 185Q416 158 443 145Z" fill="#ad6392" stroke="#ffd0e1" stroke-width="3.5"/>
-        <path d="M400 166Q381 157 381 172Q391 190 420 203M455 158Q481 150 484 168Q483 186 450 210" fill="none" stroke="#f1cae0" stroke-width="2" opacity=".7"/>
-      </g>
-      <circle cx="371" cy="111" r="4" fill="#fff1a7"><title>Синусовый узел · правое предсердие</title></circle>
-    `,
-    className:'heartbeat', receptor:'β₁', mediator:'НА', tissue:'Миокард',
-    description:'Норадреналин из симпатического окончания активирует β₁-рецепторы. Симпатическое влияние увеличивает частоту сердечных сокращений и усиливает сократимость. На условной схеме предсердия расположены над желудочками, а жёлтая точка в правом предсердии обозначает синусовый узел. Показаны повторные сокращения желудочков, без численной оценки частоты или силы.'
-  },
+  heart:{name:'Сердце'},
   muscle:{
     name:'Скелетная мышца', organ:'<g class="organ-effect" style="transform-origin:420px 150px"><path d="M316 150 Q340 103 420 103 Q500 103 524 150 Q500 197 420 197 Q340 197 316 150Z" fill="#a64d97" stroke="#ffd1f3" stroke-width="4"/><path d="M350 150H489M367 132H473M367 168H473" stroke="#da9ec9" stroke-width="2"/><path d="M374 121V179M390 115V185M406 113V187M422 111V189M438 113V187M454 115V185M470 121V179" stroke="#f4c9e6" stroke-width="3" opacity=".72"/><ellipse cx="371" cy="125" rx="8" ry="3" fill="#67366c"/><ellipse cx="467" cy="175" rx="8" ry="3" fill="#67366c"/></g>',
     className:'shorten', receptor:'Нₘ', mediator:'АХ', tissue:'Мышечное волокно',
@@ -2949,7 +2928,7 @@ async function checkHeart3DCache(file=HEART_3D_FILE){
 }
 function heart3DPrompt(){
   if(heart3DReady)return '3D сохранено для работы без интернета.';
-  if(!navigator.onLine)return '3D ещё не сохранено на этом устройстве. Без сети доступна схема ниже.';
+  if(!navigator.onLine)return '3D ещё не сохранено на этом устройстве. Подключись к интернету и сохрани модель для офлайна.';
   return '3D не запускается в фоне. Для работы без интернета его нужно один раз сохранить.';
 }
 async function prepareHeart3D(registration,download=false){
@@ -2979,8 +2958,6 @@ function queueHeart3DOffline(registration){
 function closeHeart3D(){
   const target=document.getElementById('heart3DView');
   if(target)target.replaceChildren();
-  const diagram=document.getElementById('heart2DView');
-  if(diagram)diagram.hidden=false;
   const toggle=document.getElementById('heart3DToggle');
   if(toggle){toggle.textContent='Открыть сердце в 3D';toggle.setAttribute('aria-expanded','false');}
 }
@@ -3000,15 +2977,15 @@ async function toggleHeart3D(){
   iframe.hidden=true;
   iframe.addEventListener('error',()=>{
     if(!iframe.isConnected)return;
-    closeHeart3D();updateHeart3DStatus('3D не открылось. Доступна 2D-схема.');
+    closeHeart3D();updateHeart3DStatus('3D не открылось. Попробуй обновить страницу с интернетом.');
   },{once:true});
   target.appendChild(iframe);
   setTimeout(()=>{
     if(!iframe.isConnected||iframe.dataset.loaded==='true')return;
-    closeHeart3D();updateHeart3DStatus('3D не открылось. Доступна 2D-схема.');
+    closeHeart3D();updateHeart3DStatus('3D не открылось. Попробуй обновить страницу с интернетом.');
   },31000);
   const toggle=document.getElementById('heart3DToggle');
-  toggle.textContent='Вернуться к 2D-схеме';toggle.setAttribute('aria-expanded','true');
+  toggle.textContent='Закрыть 3D';toggle.setAttribute('aria-expanded','true');
 }
 window.addEventListener('message',event=>{
   const active=document.querySelector('#heart3DView iframe');
@@ -3018,8 +2995,6 @@ window.addEventListener('message',event=>{
   }
   if(event.data?.type==='pharm-heart-ready'){
     active.dataset.loaded='true';active.hidden=false;
-    const diagram=document.getElementById('heart2DView');
-    if(diagram)diagram.hidden=true;
     void checkHeart3DCache().then(saved=>{
       if(!active.isConnected)return;
       heart3DReady=saved;
@@ -3027,7 +3002,7 @@ window.addEventListener('message',event=>{
     });
   }
   if(event.data?.type==='pharm-heart-unavailable'){
-    closeHeart3D();updateHeart3DStatus('Этот браузер не смог открыть 3D. Доступна 2D-схема.');
+    closeHeart3D();updateHeart3DStatus('Этот браузер не смог запустить 3D. Попробуй открыть сайт в другом браузере.');
   }
 });
 if('serviceWorker' in navigator){
@@ -3048,10 +3023,18 @@ function heart3DEntry(){
 
 function renderOrganScene(key,eyeMode='normal'){
   if(key==='lungs'){renderLungs();return;}
+  if(key==='heart'){
+    document.getElementById('organPanel').innerHTML=heart3DEntry();
+    document.getElementById('heart3DToggle').onclick=toggleHeart3D;
+    document.getElementById('heart3DSave').onclick=async()=>{
+      const reg=await navigator.serviceWorker?.getRegistration();
+      void prepareHeart3D(reg,true);
+    };
+    return;
+  }
   const eye=key==='eye'?EYE_MODES[eyeMode]:null;
   const scene={...ORGAN_SCENES[key],...eye};
   document.getElementById('organPanel').innerHTML=`
-    ${key==='heart'?heart3DEntry()+'<div id="heart2DView">':''}
     ${eye?`<div class="organ-scenario-layout"><div class="organ-scenario-controls" role="group" aria-label="Сценарии действия на глаз">${Object.entries(EYE_MODES).map(([mode,item])=>`<button type="button" class="scen-btn ${mode===eyeMode?'active':''}" aria-pressed="${mode===eyeMode}" data-eye-mode="${mode}">${item.name}</button>`).join('')}</div><div class="organ-scenario-stage">`:''}
     <svg class="organ-scene ${scene.className}" viewBox="0 0 560 265" role="img" aria-label="${scene.name}. Передача сигнала и ответ ткани">
       <rect width="560" height="265" rx="18" fill="#18213e"/>
@@ -3068,14 +3051,7 @@ function renderOrganScene(key,eyeMode='normal'){
       ${eye?.fluid?`<g class="eye-fluid ${eye.fluid}" fill="#93e4de" font-size="13"><text x="420" y="240" text-anchor="middle">${eye.fluid==='out'?'↑ Отток водянистой влаги':'↓ Образование водянистой влаги'}</text><path d="M392 251h56" stroke="#93e4de" stroke-width="3" stroke-linecap="round"/></g>`:''}
     </svg>
     ${eye?renderEyeSection(eyeMode)+'</div></div>':''}
-    <div class="synapse-info"><div class="synapse-info-title">${scene.name}</div><div class="synapse-info-desc">${scene.description}</div>${key==='muscle'?'<div class="synapse-info-desc">Слева — увеличенный контакт нерва с концевой пластинкой; справа — условный вид волокна целиком.</div>':''}</div>${key==='heart'?'</div>':''}`;
-  if(key==='heart'){
-    document.getElementById('heart3DToggle').onclick=toggleHeart3D;
-    document.getElementById('heart3DSave').onclick=async()=>{
-      const reg=await navigator.serviceWorker?.getRegistration();
-      void prepareHeart3D(reg,true);
-    };
-  }
+    <div class="synapse-info"><div class="synapse-info-title">${scene.name}</div><div class="synapse-info-desc">${scene.description}</div>${key==='muscle'?'<div class="synapse-info-desc">Слева — увеличенный контакт нерва с концевой пластинкой; справа — условный вид волокна целиком.</div>':''}</div>`;
   if(eye)document.querySelectorAll('[data-eye-mode]').forEach(button=>button.addEventListener('click',()=>{
     const mode=button.dataset.eyeMode;
     renderOrganScene('eye',mode);
