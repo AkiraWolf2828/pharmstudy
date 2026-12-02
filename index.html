@@ -3184,9 +3184,11 @@ function renderSynapse(){
   });
   layoutObserver.observe(mobileControls.closest('#cholinergicPanel'));
   arrangeControls();
-  const stepButtons=[...document.querySelectorAll('.synapse-step')];
+  const cholinergicPanel=mobileControls.closest('#cholinergicPanel');
+  const stepButtons=[...cholinergicPanel.querySelectorAll('.synapse-step')];
+  const scenarioButtons=[...cholinergicPanel.querySelectorAll('.scen-btn[data-scen]')];
   function activateSynapseStep(button){
-    document.querySelectorAll('.scen-btn').forEach(x=>x.classList.toggle('active',x.dataset.scen==='normal'));
+    scenarioButtons.forEach(x=>x.classList.toggle('active',x.dataset.scen==='normal'));
     svg.setAttribute('data-scenario','normal');
     stepButtons.forEach(x=>x.classList.toggle('active',x===button));
     const targets=(button.dataset.target||'').split(',');
@@ -3212,10 +3214,10 @@ function renderSynapse(){
       document.getElementById('synapseInfo').innerHTML='<div class="synapse-info-title">'+button.dataset.title+'</div><div class="synapse-info-desc">'+button.dataset.desc+'</div>';
     });
   });
-  document.querySelectorAll('.scen-btn').forEach(b=>{
+  scenarioButtons.forEach(b=>{
     b.addEventListener('click',()=>{
       const key=b.dataset.scen;
-      document.querySelectorAll('.scen-btn').forEach(x=>x.classList.toggle('active',x===b));
+      scenarioButtons.forEach(x=>x.classList.toggle('active',x===b));
       stepButtons.forEach(x=>x.classList.remove('active'));
       svg.querySelectorAll('.synapse-el').forEach(el=>el.classList.remove('step-focus','step-dim'));
       ['phase-synthesis','phase-impulse','phase-fusion','phase-release','phase-receptors','phase-breakdown','phase-recycle'].forEach(c=>svg.classList.remove(c));
