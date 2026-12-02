@@ -1177,6 +1177,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 .lung-signal{opacity:0}
 .lung-scene.playing .lung-signal{animation:lung-signal 4s ease-in-out infinite}
 .lung-lumen{transform-origin:331px 130px;transform:scale(var(--lumen-end))}
+.lung-anatomy-key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;color:var(--text);font-size:12px;line-height:1.35}
+.lung-anatomy-key span{display:inline-flex;align-items:center;gap:4px}
+.lung-anatomy-key i{width:9px;height:9px;border-radius:2px;display:inline-block;background:var(--swatch)}
 @media(prefers-reduced-motion:no-preference){.lung-scene.playing .lung-lumen{animation:lung-lumen 4s ease infinite}}
 @keyframes lung-lumen{0%,25%,100%{transform:scale(var(--lumen-start))}55%,76%{transform:scale(var(--lumen-end))}}
 @keyframes lung-signal{0%{transform:translate(0,0);opacity:0}5%{opacity:1}21%{transform:translate(107px,-53px);opacity:1}25%,100%{transform:translate(107px,-53px);opacity:0}}
@@ -1191,13 +1194,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 @media(prefers-reduced-motion:no-preference){
  .lung-irritation.playing :is(.lung-breath,.lung-section-motion){animation:lung-cough 4s ease-in-out infinite}
  .lung-mucus.playing :is(.lung-secretion,.lung-section-secretion){animation:lung-secretion 4s ease-in-out infinite}
- .lung-acetylcysteine.playing :is(.lung-secretion,.lung-section-secretion){animation:lung-clear-airway 4s ease-in-out infinite}
+ .lung-acetylcysteine.playing .lung-thick-mucus{animation:lung-thin-before 4s ease-in-out infinite}
+ .lung-acetylcysteine.playing .lung-thin-mucus{animation:lung-thin-after 4s ease-in-out infinite}
 }
 @keyframes lung-cough{0%,100%{transform:none}35%{transform:scale(1.09,1.07)}40%,48%{transform:translateY(3px) scale(.94,.90)}44%,52%{transform:translateY(-2px) scale(1.03)}66%{transform:none}}
 .lung-section-motion{transform-origin:331px 130px}
 .lung-section-secretion{transform-origin:331px 163px}
 @keyframes lung-secretion{0%,100%{opacity:.22;scale:1 .45}57%,82%{opacity:1;scale:1 1}}
-@keyframes lung-clear-airway{0%,24%{opacity:1;transform:none}73%,100%{opacity:0;transform:translate(var(--clear-x),var(--clear-y)) scale(.55)}}
+@keyframes lung-thin-before{0%,24%,100%{opacity:1}58%,82%{opacity:0}}
+@keyframes lung-thin-after{0%,24%,100%{opacity:0}58%,82%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.lung-acetylcysteine .lung-thick-mucus{opacity:0}.lung-acetylcysteine .lung-thin-mucus{opacity:1}}
+.lung-thin-mucus{opacity:0}
 @media(prefers-reduced-motion:no-preference){
  .organ-scene.playing.eye-dilate .organ-effect{animation:eye-dilate 4s ease infinite}
  .organ-scene.playing .eye-tears{animation:eye-tears 4s ease-in-out infinite}
@@ -2757,9 +2764,9 @@ function renderClassifyReport(){
 const LUNG_MODES={
   narrow:['М₃ · Ацетилхолин','Ацетилхолин активирует М₃-рецепторы. Гладкая мышца бронха сокращается, просвет сужается.',38,23,'АХ','Парасимпатическое окончание'],
   widen:['β₂ · Сальбутамол','Сальбутамол активирует β₂-рецепторы гладкой мускулатуры. Мышца расслабляется, просвет бронха увеличивается.',23,46,'β₂-агонист','Препарат'],
-  ipratropium:['Ипратропия бромид','Блокада М-рецепторов ослабляет сокращение бронха, вызванное ацетилхолином. Сухость во рту — возможный побочный эффект. Тонкие ветвящиеся штрихи на бронхиальном дереве и в разрезе — условный значок сухости во рту, без изображения повреждения бронхов.',23,42,'М-блокатор','Препарат'],
+  ipratropium:['Ипратропия бромид','Блокада М-рецепторов ослабляет сокращение бронха, вызванное ацетилхолином. Сухость во рту — возможный побочный эффект. Ветвящиеся штрихи — условный значок сухости во рту, а не трещины или пересыхание ткани бронха.',23,42,'М-блокатор','Препарат'],
   mucus:['Избыток мокроты','Слизь постепенно накапливается внутри бронха и занимает часть просвета. Жёлтые скопления видны в ветвях бронхиального дерева перед альвеолами. Фиолетовые гроздья обозначают альвеолы.',38,38,'Слизь','Секрет бронхов'],
-  acetylcysteine:['Ацетилцистеин','Разрывает дисульфидные связи в компонентах слизи и снижает её вязкость. На схеме густой секрет становится менее плотным и смещается к крупным бронхам, а диаметр мышечного кольца остаётся прежним.',38,38,'Муколитик','Препарат'],
+  acetylcysteine:['Ацетилцистеин','Разрывает дисульфидные связи в компонентах слизи и снижает её вязкость. На схеме густой секрет становится менее вязким и распределяется тоньше, а мышечный слой и диаметр просвета не меняются. Видимое разжижение условно и не обозначает уменьшение количества секрета.',38,38,'Муколитик','Препарат'],
   irritation:['Раздражение и кашель','Раздражение дыхательных путей запускает кашлевой рефлекс. Короткие толчки лёгких условно показывают резкий кашлевой выдох. Это отдельный процесс от сокращения гладкой мышцы бронха.',38,38,'Раздражитель','Дыхательные пути']
 };
 function renderLungs(mode='narrow'){
@@ -2767,7 +2774,7 @@ function renderLungs(mode='narrow'){
   document.getElementById('organPanel').innerHTML=`
     <div class="organ-scenario-layout">
     <div class="organ-scenario-controls" role="group" aria-label="Сценарии действия на бронхи">
-      ${Object.entries(LUNG_MODES).map(([key,item])=>`<button type="button" class="scen-btn ${key===mode?'active':''}" aria-pressed="${key===mode}" data-lung-mode="${key}">${item[0]}</button>`).join('')}
+      ${Object.entries(LUNG_MODES).map(([key,item])=>`<button type="button" class="scen-btn ${key===mode?'active':''}" aria-pressed="${key===mode}" data-lung-mode="${key}">${key==='acetylcysteine'?'Ацетил&shy;цистеин':item[0]}</button>`).join('')}
     </div>
     <div class="organ-scenario-stage"><svg class="organ-scene lung-scene lung-${mode}" viewBox="0 0 460 290" role="img" aria-label="Лёгкие, бронхи и изменение просвета бронха">
       <rect width="460" height="290" rx="18" fill="#18213e"/>
@@ -2776,26 +2783,37 @@ function renderLungs(mode='narrow'){
       <g fill="#a68cd1" stroke="#e0c8f8" stroke-width="1.4">
         ${[[49,135],[73,151],[175,135],[151,151]].map(([x,y])=>`<g transform="translate(${x} ${y})"><circle cx="-5" cy="3" r="5"/><circle cx="5" cy="3" r="5"/><circle cy="10" r="5"/></g>`).join('')}
       </g>
-      ${['mucus','acetylcysteine'].includes(mode)?`<g fill="#efbe6e">${[[54,128],[72,138],[169,128],[152,138],[90,108],[133,108]].map(([x,y])=>`<g transform="translate(${x} ${y})"><ellipse class="lung-secretion" rx="4.5" ry="3" style="--clear-x:${(112-x)*.65}px;--clear-y:${(89-y)*.65}px"/></g>`).join('')}</g>`:''}
+      ${['mucus','acetylcysteine'].includes(mode)?`<g fill="#efbe6e">${[[54,129,161],[72,137,87],[170,129,19],[152,137,94],[90,107,141],[134,107,39]].map(([x,y,angle])=>`<g transform="translate(${x} ${y}) rotate(${angle})"><ellipse class="lung-secretion lung-thick-mucus" rx="4" ry="2.7"/>${mode==='acetylcysteine'?'<path class="lung-thin-mucus" d="M-5 0H5" fill="none" stroke="#efbe6e" stroke-width="1.1" stroke-linecap="round"/>':''}</g>`).join('')}</g>`:''}
       ${mode==='ipratropium'?'<path class="lung-dry" d="m110 59 3 4-2 4 3 4-2 5m-1-9-3 2m6 2 3-2m-31 39 4-1 1 4 4-1m-5-3 1-3m42 4-1 3 4 1 1 4m-1-4 4-1m-72 25 3 3-2 4 3 4m-3-4-3 1m83-7-3 3 2 4-4 3m4-3 3 2" stroke="#ffe5bc" stroke-width="1.2" stroke-linecap="round" fill="none"/>':''}
       </g>
       <path d="M173 130H246" stroke="#8ac0e0" stroke-width="2" stroke-dasharray="5 5"/>
-      <g class="lung-section-motion"><circle class="lung-wall" cx="331" cy="130" r="68" fill="#ba6fb2" stroke="#f0bfed" stroke-width="4"/>
-      <circle class="lung-lumen" cx="331" cy="130" r="46" fill="#131b32" style="--lumen-start:${from/46};--lumen-end:${to/46}"/>
-      <path d="M315 190q16-17 32 0" fill="none" stroke="#8ce4d4" stroke-width="5"/>
-      ${['mucus','acetylcysteine'].includes(mode)?`<g class="lung-section-secretion" fill="#efbe6e" style="--clear-x:8px;--clear-y:-19px">
+      <g class="lung-section-motion">
+      <circle cx="331" cy="130" r="68" fill="#513958" stroke="#e1c2e5" stroke-width="2"/>
+      <path d="M268 118Q273 86 301 75M349 68Q379 75 391 104M393 156Q384 181 358 191M312 192Q285 186 274 162" fill="none" stroke="#8ce4d4" stroke-width="7" stroke-linecap="round"/>
+      <circle class="lung-wall" cx="331" cy="130" r="54" fill="#ba6fb2" stroke="#d891ca" stroke-width="2"/>
+      <g class="lung-lumen" style="--lumen-start:${from/46};--lumen-end:${to/46}">
+        <circle cx="331" cy="130" r="46" fill="#131b32" stroke="#ffd3e4" stroke-width="4"/>
+        <circle cx="331" cy="130" r="42.5" fill="none" stroke="#f4b7cf" stroke-width="1.4" stroke-dasharray="1 2.4"/>
+      </g>
+      ${['mucus','acetylcysteine'].includes(mode)?`<g class="lung-section-secretion lung-thick-mucus" fill="#efbe6e">
         <path d="M298 143Q308 141 316 148T334 149Q347 141 364 143Q354 165 331 167Q310 166 298 143Z"/>
         <path d="M307 147Q317 148 327 155" fill="none" stroke="#ffe4a4" stroke-width="2" opacity=".6"/>
         <circle cx="323" cy="142" r="3"/><circle cx="346" cy="141" r="2.5"/>
       </g>`:''}
+      ${mode==='acetylcysteine'?'<path class="lung-thin-mucus" d="M305 151Q331 178 357 151" fill="none" stroke="#efbe6e" stroke-width="3" stroke-linecap="round"/>':''}
       ${mode==='ipratropium'?`<g class="lung-dry" fill="none" stroke="#ffe5bc" stroke-linecap="round">
         <path d="m288 117 5 4-2 5 6 4-3 6m-2-10-6 2m9 1 4-4m62-23-5 7 4 4-6 6 2 6m4-12 6 1m-10 5-4-1m-11 50 1-6 6-3-2-6m-4 9-5-3" stroke-width="1.4"/>
         <path d="m283 112 2 3-1 4m82-15 2 4-2 4m-15 51 5 1 2-4" stroke-width=".7" opacity=".7"/>
       </g>`:''}
       </g>
+      ${mode==='ipratropium'?'<text x="332" y="249" fill="#ffe5bc" text-anchor="middle" font-size="13">Штрихи — условный значок</text>':''}
       <g class="lung-signal" fill="#ffe5aa"><circle cx="224" cy="243" r="6"/><text x="224" y="229" text-anchor="middle" font-size="15">${signal}</text></g>
       <g fill="#f1e2ff" font-size="16" text-anchor="middle"><text x="112" y="211">Бронхи</text><text x="331" y="44">Бронх в разрезе</text><text x="128" y="271">${origin}</text><text x="365" y="221">${{narrow:'М₃',widen:'β₂',ipratropium:'М₃ блок.'}[mode]||''}</text></g>
-    </svg></div></div>
+    </svg><div class="lung-anatomy-key" aria-label="Слои стенки внутрилёгочного бронха">
+      <span><i style="--swatch:#ffd3e4" aria-hidden="true"></i>Реснитчатый эпителий</span>
+      <span><i style="--swatch:#ba6fb2" aria-hidden="true"></i>Гладкая мышца</span>
+      <span><i style="--swatch:#8ce4d4" aria-hidden="true"></i>Хрящевые пластинки</span>
+    </div></div></div>
     <div class="synapse-info"><div class="synapse-info-title">${title}</div><div class="synapse-info-desc">${description}</div></div>`;
   document.querySelectorAll('[data-lung-mode]').forEach(button=>button.addEventListener('click',()=>{
     const key=button.dataset.lungMode;
@@ -2841,12 +2859,27 @@ const ORGAN_SCENES={
     description:'Ацетилхолин из парасимпатического окончания активирует М₃-рецепторы сфинктера зрачка. Круговая мышца сокращается, зрачок сужается (миоз).'
   },
   heart:{
-    name:'Сердце', organ:'<g class="organ-effect" style="transform-origin:418px 147px"><path d="M419 234 C378 205 325 159 332 119 C339 74 395 69 419 105 C447 69 502 77 506 119 C511 159 470 205 419 234Z" fill="#a64d97" stroke="#ffd1f3" stroke-width="4"/></g>',
+    name:'Сердце', organ:`
+      <g fill="none" stroke-linecap="round">
+        <path d="M380 118V79" stroke="#88b9d8" stroke-width="15"/>
+        <path d="M441 141L441 89Q441 64 467 65Q484 66 492 79" stroke="#e9a1bd" stroke-width="14"/>
+        <path d="M404 144L408 98Q408 87 397 86L354 86" stroke="#8abbdc" stroke-width="13"/>
+        <path d="M466 118L510 105M465 129L511 128" stroke="#e9a1bd" stroke-width="8"/>
+      </g>
+      <path d="M390 103Q365 96 358 114Q349 133 367 148L398 147Q411 122 390 103Z" fill="#758fbd" stroke="#bbd3ed" stroke-width="2"/>
+      <path d="M445 113Q467 93 487 110Q499 126 486 144L452 152Q436 138 445 113Z" fill="#d486a1" stroke="#f8c7d7" stroke-width="2"/>
+      <g class="organ-effect" style="transform-origin:427px 145px">
+        <path d="M390 141Q355 145 366 174Q381 205 443 229Q422 204 422 184Q417 158 390 141Z" fill="#8b78af" stroke="#dad0ee" stroke-width="2.5"/>
+        <path d="M443 145Q473 132 492 150Q509 176 482 206L443 229Q422 206 419 185Q416 158 443 145Z" fill="#ad6392" stroke="#ffd0e1" stroke-width="3.5"/>
+        <path d="M400 166Q381 157 381 172Q391 190 420 203M455 158Q481 150 484 168Q483 186 450 210" fill="none" stroke="#f1cae0" stroke-width="2" opacity=".7"/>
+      </g>
+      <circle cx="371" cy="111" r="4" fill="#fff1a7"><title>Синусовый узел · правое предсердие</title></circle>
+    `,
     className:'heartbeat', receptor:'β₁', mediator:'НА', tissue:'Миокард',
-    description:'Норадреналин из симпатического окончания активирует β₁-рецепторы. Симпатическое влияние увеличивает частоту сердечных сокращений и усиливает сократимость. На схеме показан условный ответ миокарда.'
+    description:'Норадреналин из симпатического окончания активирует β₁-рецепторы. Симпатическое влияние увеличивает частоту сердечных сокращений и усиливает сократимость. На условной схеме предсердия расположены над желудочками, а жёлтая точка в правом предсердии обозначает синусовый узел. Показаны повторные сокращения желудочков, без численной оценки частоты или силы.'
   },
   muscle:{
-    name:'Скелетная мышца', organ:'<g class="organ-effect" style="transform-origin:420px 150px"><path d="M316 150 Q340 103 420 103 Q500 103 524 150 Q500 197 420 197 Q340 197 316 150Z" fill="#a64d97" stroke="#ffd1f3" stroke-width="4"/><path d="M351 134H489 M338 150H502 M351 166H489" stroke="#ffd1f3" stroke-width="5"/></g>',
+    name:'Скелетная мышца', organ:'<g class="organ-effect" style="transform-origin:420px 150px"><path d="M316 150 Q340 103 420 103 Q500 103 524 150 Q500 197 420 197 Q340 197 316 150Z" fill="#a64d97" stroke="#ffd1f3" stroke-width="4"/><path d="M350 150H489M367 132H473M367 168H473" stroke="#da9ec9" stroke-width="2"/><path d="M374 121V179M390 115V185M406 113V187M422 111V189M438 113V187M454 115V185M470 121V179" stroke="#f4c9e6" stroke-width="3" opacity=".72"/><ellipse cx="371" cy="125" rx="8" ry="3" fill="#67366c"/><ellipse cx="467" cy="175" rx="8" ry="3" fill="#67366c"/></g>',
     className:'shorten', receptor:'Нₘ', mediator:'АХ', tissue:'Мышечное волокно',
     description:'На нервно-мышечном синапсе ацетилхолин активирует Нₘ-холинорецепторы концевой пластинки. Возникает потенциал действия мышечного волокна, Ca²⁺ выходит из саркоплазматического ретикулума, и волокно сокращается.'
   }
@@ -2863,8 +2896,8 @@ function renderEyeSection(mode){
     <path d="M196 72C105 92 105 188 196 208H258V72Z" fill="#294961"/>
     <path d="M196 72C105 92 105 188 196 208" fill="none" stroke="#b6ebf3" stroke-width="6"/>
     <path d="M196 72Q250 49 321 62M196 208Q250 231 321 218" fill="none" stroke="#d7c4e5" stroke-width="8"/>
-    <path d="M196 77l13 15m-13 111 13-15" stroke="#baf7e8" stroke-width="5"/>
-    <ellipse cx="188" cy="75" rx="7" ry="4" fill="#79b6db"/><ellipse cx="188" cy="205" rx="7" ry="4" fill="#79b6db"/>
+    <path d="M194 82l12 14m-12 102 12-14" stroke="#baf7e8" stroke-width="5" stroke-dasharray="1.8 1.4"/>
+    <ellipse cx="185" cy="79" rx="7" ry="4" fill="#79b6db"/><ellipse cx="185" cy="201" rx="7" ry="4" fill="#79b6db"/>
     <g class="eye-ciliary" fill="#cf84b9" stroke="#f1bcdf" stroke-width="2">
       <path d="M231 85Q252 64 290 70L280 81Q251 80 244 100Z"/>
       <path d="M231 195Q252 216 290 210L280 199Q251 200 244 180Z"/>
@@ -2874,16 +2907,16 @@ function renderEyeSection(mode){
     <g class="eye-iris-section ${near?'eye-section-miosis':dilates?'eye-section-mydriasis':''}" fill="none" stroke="#a78cc9" stroke-width="7" stroke-linecap="round">
       <path d="M232 91Q220 106 216 122"/><path d="M232 189Q220 174 216 158"/>
     </g>
-    ${mode==='pilocarpine'?'<path class="eye-flow" d="M247 104Q241 128 222 138T179 127Q171 105 201 88L189 76" fill="none" stroke="#91f4dc" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#eyeFlowTip)"/>':''}
+    ${mode==='pilocarpine'?'<path class="eye-flow" d="M251 104Q247 126 222 139C194 149 161 136 166 119Q171 105 197 87L185 79" fill="none" stroke="#91f4dc" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#eyeFlowTip)"/>':''}
     ${mode==='timolol'?'<g class="eye-production" fill="#91f4dc"><circle cx="246" cy="104" r="4"/><circle cx="246" cy="176" r="4"/></g>':''}
     <g fill="#f1e2ff" font-size="15">
       <text x="18" y="138">Роговица</text><text x="18" y="163">Передняя камера</text>
       <text x="326" y="68">Ресничное тело</text><text x="326" y="99">Связки хрусталика</text>
-      <text x="326" y="145">Хрусталик</text><text x="326" y="179">Радужка</text>
+      <text x="326" y="145">Хрусталик</text><text x="18" y="187">Радужка</text>
       <text x="326" y="207">Задняя камера</text><text x="18" y="239">Трабекулярная сеть и канал Шлемма</text>
       <text x="280" y="277" text-anchor="middle">${caption}</text>
     </g>
-    <path d="M93 133H130M112 158H166M324 64L288 72M324 94H280M324 140H308M324 175H228M324 202L244 161M192 225L198 202" fill="none" stroke="#a7bed3" stroke-width="1.3"/>
+    <path d="M93 133H130M151 158H171M93 181H178L215 159M324 64L288 72M324 94H280M324 140H308M324 202L307 194H255L244 161M192 225L195 198" fill="none" stroke="#a7bed3" stroke-width="1.3"/>
   </svg>`;
 }
 
@@ -2895,19 +2928,20 @@ function renderOrganScene(key,eyeMode='normal'){
     ${eye?`<div class="organ-scenario-layout"><div class="organ-scenario-controls" role="group" aria-label="Сценарии действия на глаз">${Object.entries(EYE_MODES).map(([mode,item])=>`<button type="button" class="scen-btn ${mode===eyeMode?'active':''}" aria-pressed="${mode===eyeMode}" data-eye-mode="${mode}">${item.name}</button>`).join('')}</div><div class="organ-scenario-stage">`:''}
     <svg class="organ-scene ${scene.className}" viewBox="0 0 560 265" role="img" aria-label="${scene.name}. Передача сигнала и ответ ткани">
       <rect width="560" height="265" rx="18" fill="#18213e"/>
+      ${eye&&eyeMode!=='normal'?'<g aria-hidden="true"><path d="M64 117h61l17 15v20l-17 15H64z" fill="#5a3a88" stroke="#e0c8f8" stroke-width="4"/><path d="M142 136h10v12h-10m23-1q-12 14-1 16 11-2 1-16z" fill="#a8e8ed" stroke="#e1fbff" stroke-width="2"/></g>':`
       <path d="M18 121H63C91 79 143 84 164 111Q190 150 164 189C137 218 86 205 63 179H18Z" fill="#5a3a88" stroke="#e0c8f8" stroke-width="4"/>
       <circle cx="144" cy="150" r="14" fill="#f594cb"/>
-      <path d="M193 204V96" stroke="#65e6c2" stroke-width="5"/>
-      <path d="M193 137q-23 0-23 13t23 13" fill="none" stroke="#a8f0df" stroke-width="5"/>
+      ${key==='muscle'?'<path d="M193 95h26v110h-26v-31q12-5 0-10v-9q12-5 0-10v-9q12-5 0-10z" fill="#a64d97" stroke="#65e6c2" stroke-width="3"/><path d="M193 137q-15 0-15 10t15 10" fill="none" stroke="#a8f0df" stroke-width="5"/>':'<path d="M193 204V96" stroke="#65e6c2" stroke-width="5"/><path d="M193 137q-23 0-23 13t23 13" fill="none" stroke="#a8f0df" stroke-width="5"/>'}
+      ` }
       <path d="M224 150H287m-11-9 11 9-11 9" fill="none" stroke="#8ac0e0" stroke-width="3"/>
-      <g class="organ-signal"><circle cx="144" cy="150" r="7" fill="#ffe5aa"/><text x="144" y="130" text-anchor="middle" fill="#fff"> ${scene.mediator}</text></g>
+      ${eye&&eyeMode!=='normal'?'<text x="105" y="101" text-anchor="middle" fill="#ffe5aa" font-size="15">'+scene.mediator+'</text>':`<g class="organ-signal"><circle cx="144" cy="150" r="7" fill="#ffe5aa"/><text x="144" y="130" text-anchor="middle" fill="#fff"> ${scene.mediator}</text></g>`}
       <g fill="#e0c8f8" font-size="17" text-anchor="middle"><text x="105" y="60">${scene.origin||'Нервное окончание'}</text><text x="190" y="230">${scene.receptor}</text><text x="420" y="40">${eye?'Радужка и зрачок':scene.tissue}</text></g>
       ${scene.organ}
       ${eye?.tear?`<g class="eye-tears" fill="#9fefff" stroke="#ddfbff"><path d="M323 164q-13 15-8 23a8 8 0 0 0 15-5q-1-8-7-18Z"/><path d="M335 177q-8 10-5 15a5 5 0 0 0 10-2q-1-6-5-13Z"/></g>`:''}
       ${eye?.fluid?`<g class="eye-fluid ${eye.fluid}" fill="#93e4de" font-size="13"><text x="420" y="240" text-anchor="middle">${eye.fluid==='out'?'↑ Отток водянистой влаги':'↓ Образование водянистой влаги'}</text><path d="M392 251h56" stroke="#93e4de" stroke-width="3" stroke-linecap="round"/></g>`:''}
     </svg>
     ${eye?renderEyeSection(eyeMode)+'</div></div>':''}
-    <div class="synapse-info"><div class="synapse-info-title">${scene.name}</div><div class="synapse-info-desc">${scene.description}</div></div>`;
+    <div class="synapse-info"><div class="synapse-info-title">${scene.name}</div><div class="synapse-info-desc">${scene.description}</div>${key==='muscle'?'<div class="synapse-info-desc">Слева — увеличенный контакт нерва с концевой пластинкой; справа — условный вид волокна целиком.</div>':''}</div>`;
   if(eye)document.querySelectorAll('[data-eye-mode]').forEach(button=>button.addEventListener('click',()=>{
     const mode=button.dataset.eyeMode;
     renderOrganScene('eye',mode);
