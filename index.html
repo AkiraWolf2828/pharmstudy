@@ -2741,8 +2741,8 @@ function renderClassifyReport(){
       <button class="next-btn" style="background:transparent;color:var(--text-muted);margin-top:8px;box-shadow:none" onclick="setScreen('dashboard')">На главную</button>
     </div>`;
 }
-const LUNGS_3D_FILE='./lungs-3d-v2.html';
-const LUNGS_3D_LEGACY='./lungs-3d-v1.html';
+const LUNGS_3D_FILE='./lungs-3d-v3.html';
+const LUNGS_3D_LEGACY=['./lungs-3d-v2.html','./lungs-3d-v1.html'];
 const LUNGS_3D_CACHE='pharmstudy-lungs-v1';
 const LUNGS_TEXT={
   "normal": {
@@ -2854,7 +2854,10 @@ async function startLungs3D(){
    const saved=await checkLungs3DCache();
    if(!target.isConnected)return;
    const limited=isLungs3DLimited();
-   const legacy=!saved&&(!navigator.onLine||limited)&&await checkLungs3DCache(LUNGS_3D_LEGACY);
+   let legacy;
+   if(!saved&&(!navigator.onLine||limited)){
+     for(const file of LUNGS_3D_LEGACY){if(await checkLungs3DCache(file)){legacy=file;break;}}
+   }
    if(!target.isConnected)return;
    if(!saved&&!legacy&&!navigator.onLine){showLungsText('3D лёгких ещё не сохранено на устройстве. Открой эту вкладку с интернетом.');return;}
    if(!saved&&!legacy&&limited){showLungsText('При экономии трафика 3D не скачивается автоматически. Ниже текстовое описание.',true);return;}
@@ -2870,7 +2873,7 @@ async function startLungs3D(){
    updateLungsStatus(saved?'3D лёгких сохранено для работы без интернета.':'Загружаю и сохраняю 3D лёгких…');
    const frame=document.createElement('iframe');
    frame.title='Лёгкие в 3D: дыхание, бронхиальное дерево и действие препаратов';
-   frame.src=legacy?LUNGS_3D_LEGACY:LUNGS_3D_FILE;frame.dataset.legacy=String(legacy);frame.hidden=true;
+   frame.src=legacy||LUNGS_3D_FILE;frame.dataset.legacy=String(legacy);frame.hidden=true;
    frame.addEventListener('error',()=>{
      if(frame.isConnected)showLungsText('Не удалось открыть 3D лёгких. Ниже текстовое описание.',navigator.onLine);
    },{once:true});
@@ -2918,6 +2921,11 @@ window.addEventListener('message',event=>{
  }
 });
 window.addEventListener('online',()=>{void startLungs3D();});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',async()=>{
+ const returning=document.querySelector('#lungs3DView iframe');
+ if(!returning||returning.dataset.legacy==='true'||isLungs3DLimited()||!navigator.onLine)return;
+ if(!await checkLungs3DCache()&&returning.isConnected)void saveLungs3D();
+});
 function renderLungs(){
  const panel=document.getElementById('organPanel');
  if(panel.querySelector('#lungs3DView'))return;

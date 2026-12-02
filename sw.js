@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v17';
+const CACHE = 'pharmstudy-offline-v18';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const home = new URL('index.html', self.registration.scope).href;
@@ -8,8 +8,8 @@ const appIcon = new URL('pharmstudy-icon-v4.svg', self.registration.scope).href;
 const manifest = new URL('manifest.webmanifest', self.registration.scope).href;
 const heart = new URL('heart-3d-v2.html', self.registration.scope).href;
 const oldHeart = new URL('heart-3d-v1.html', self.registration.scope).href;
-const lungs=new URL('lungs-3d-v2.html',self.registration.scope).href;
-const oldLungs=new URL('lungs-3d-v1.html',self.registration.scope).href;
+const lungs=new URL('lungs-3d-v3.html',self.registration.scope).href;
+const oldLungs=['lungs-3d-v2.html','lungs-3d-v1.html'].map(file=>new URL(file,self.registration.scope).href);
 const assets = [home, synapse, authorLogo, appIcon, manifest];
 
 self.addEventListener('install', event => {
@@ -47,7 +47,7 @@ function getLungsBundle(){
     if(cached?.ok)return cached;
     const response=await fetch(lungs,{cache:'no-cache',signal:AbortSignal.timeout(28000)});
     if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return Response.error();
-    try{await cache.put(lungs,response.clone());await cache.delete(oldLungs);}catch{}
+    try{await cache.put(lungs,response.clone());await Promise.all(oldLungs.map(file=>cache.delete(file)));}catch{}
     return response;
   })().catch(()=>Response.error()).finally(()=>{lungsDownload=null;});
   return lungsDownload.then(response=>response.clone());
@@ -73,7 +73,7 @@ self.addEventListener('fetch', event => {
   const shell = url.origin + url.pathname;
   if(shell===heart){event.respondWith(getHeartBundle());return;}
   if(shell===lungs){event.respondWith(getLungsBundle());return;}
-  if(shell===oldLungs){event.respondWith(caches.open(LUNG_CACHE).then(async cache=>(await cache.match(oldLungs))||fetch(event.request)));return;}
+  if(oldLungs.includes(shell)){event.respondWith(caches.open(LUNG_CACHE).then(async cache=>(await cache.match(shell))||fetch(event.request)));return;}
   if(shell===oldHeart){event.respondWith(caches.open(VISUAL_CACHE).then(async cache=>(await cache.match(oldHeart))||fetch(event.request)));return;}
   const asset = shell === self.registration.scope ? home : shell;
   if(!assets.includes(asset)) return;
