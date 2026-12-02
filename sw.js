@@ -1,9 +1,11 @@
-const CACHE = 'pharmstudy-offline-v12';
+const CACHE = 'pharmstudy-offline-v13';
+const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const home = new URL('index.html', self.registration.scope).href;
 const synapse = new URL('adrenergic-synapse.html', self.registration.scope).href;
 const authorLogo = new URL('pharmstudy-author-hq-v1.svg', self.registration.scope).href;
 const appIcon = new URL('pharmstudy-icon-v4.svg', self.registration.scope).href;
 const manifest = new URL('manifest.webmanifest', self.registration.scope).href;
+const heart = new URL('heart-3d-v1.html', self.registration.scope).href;
 const assets = [home, synapse, authorLogo, appIcon, manifest];
 
 self.addEventListener('install', event => {
@@ -11,13 +13,39 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key =>
-    key.startsWith('pharmstudy-offline-') && key !== CACHE
+    (key.startsWith('pharmstudy-offline-') && key !== CACHE) ||
+    (key.startsWith('pharmstudy-visuals-') && key !== VISUAL_CACHE)
   ).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+let heartDownload;
+function getHeartBundle(){
+  if(heartDownload)return heartDownload.then(response=>response.clone());
+  heartDownload=(async()=>{
+    const cache=await caches.open(VISUAL_CACHE);
+    const cached=await cache.match(heart);
+    if(cached?.ok)return cached;
+    const response=await fetch(heart,{cache:'no-cache',signal:AbortSignal.timeout(28000)});
+    if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return Response.error();
+    // Cache the single complete, versioned package, including code, geometry and the static fallback.
+    try{await cache.put(heart,response.clone());}catch{}
+    return response;
+  })().catch(()=>Response.error()).finally(()=>{heartDownload=null;});
+  return heartDownload.then(response=>response.clone());
+}
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='pharm-prepare-heart'||!event.ports?.[0])return;
+  event.waitUntil(getHeartBundle().then(async()=>{
+    const cache=await caches.open(VISUAL_CACHE);
+    const saved=await cache.match(heart);
+    event.ports[0].postMessage({ok:!!saved?.ok});
+  }).catch(()=>event.ports[0].postMessage({ok:false})));
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if(event.request.method !== 'GET') return;
   const shell = url.origin + url.pathname;
+  if(shell===heart){event.respondWith(getHeartBundle());return;}
   const asset = shell === self.registration.scope ? home : shell;
   if(!assets.includes(asset)) return;
   event.respondWith((async () => {
