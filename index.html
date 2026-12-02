@@ -2741,7 +2741,8 @@ function renderClassifyReport(){
       <button class="next-btn" style="background:transparent;color:var(--text-muted);margin-top:8px;box-shadow:none" onclick="setScreen('dashboard')">На главную</button>
     </div>`;
 }
-const LUNGS_3D_FILE='./lungs-3d-v1.html';
+const LUNGS_3D_FILE='./lungs-3d-v2.html';
+const LUNGS_3D_LEGACY='./lungs-3d-v1.html';
 const LUNGS_3D_CACHE='pharmstudy-lungs-v1';
 const LUNGS_TEXT={
   "normal": {
@@ -2782,16 +2783,16 @@ const LUNGS_TEXT={
   "acetylcysteine": {
     "label": "Ацетилцистеин",
     "target": "Дисульфидные связи компонентов мокроты",
-    "visible": "Секрет разжижается и условно растекается вдоль стенки. Диаметр мышечного кольца не меняется.",
-    "detail": "Свободные тиольные группы ацетилцистеина разрывают дисульфидные связи в компонентах слизи. Вязкость снижается, отделение секрета облегчается. Тонкий слой здесь означает другую консистенцию, не доказанное уменьшение количества секрета. Это не бронхолитик.",
+    "visible": "Густой секрет в разрезе становится менее вязким. На общем виде янтарная порция слизи поднимается из правой бронхиальной ветви по трахее.",
+    "detail": "Тиольные группы ацетилцистеина разрывают дисульфидные связи в компонентах слизи, снижая её вязкость. Движение вверх показывает последующий отвод секрета ресничками и кашлем, а не самостоятельное выталкивание мокроты препаратом. Мышечное кольцо не расширяется. Показан один условный путь, время ускорено.",
     "source": "Харкевич, с. 86–87; кафедральная классификация, с. 20."
   },
   "cough": {
     "label": "Раздражение и кашель",
     "target": "Кашлевой рефлекс",
-    "visible": "После вдоха следует короткий резкий выдох. Кольцо гладких мышц в разрезе не имитирует кашель.",
-    "detail": "Кашель — защитный рефлекс. Резкие движения модели обозначают форсированный выдох, а не спазм бронхов. Движение грудной клетки, голосовой щели и диафрагмы здесь не моделируется.",
-    "source": "Харкевич, гл. 13; учебное условное изображение."
+    "visible": "Вдох, короткое сжатие, затем резкий выдох. Кашлевые толчки сдвигают янтарную порцию мокроты из правой ветви через бифуркацию и вверх по трахее.",
+    "detail": "Кашель — защитный рефлекс. Быстрый поток выдыхаемого воздуха может продвинуть слизь к глотке. Показан один пример успешного отведения, не мгновенная очистка всех бронхов. Видимый путь заканчивается в верхней части модели трахеи: гортань и рот здесь не моделируются.",
+    "source": "Харкевич, гл. 13; физиология кашля: Smith и соавт., J Physiol, 2012; Button и соавт., PNAS, 2018."
   }
 };
 let lungs3DDeviceFallback='';
@@ -2832,11 +2833,11 @@ function showLungsText(reason,canSave=false,device=false){
   const reading=document.getElementById('lungs3DText');
   if(reading)reading.hidden=false;
 }
-async function checkLungs3DCache(){
+async function checkLungs3DCache(file=LUNGS_3D_FILE){
   try{
     if(!('caches' in window)||!(await caches.has(LUNGS_3D_CACHE)))return false;
     const cache=await caches.open(LUNGS_3D_CACHE);
-    return !!(await cache.match(new URL(LUNGS_3D_FILE,document.baseURI).href));
+    return !!(await cache.match(new URL(file,document.baseURI).href));
   }catch{return false;}
 }
 function isLungs3DLimited(){
@@ -2852,8 +2853,11 @@ async function startLungs3D(){
  try{
    const saved=await checkLungs3DCache();
    if(!target.isConnected)return;
-   if(!saved&&!navigator.onLine){showLungsText('3D лёгких ещё не сохранено на устройстве. Открой эту вкладку с интернетом.');return;}
-   if(!saved&&isLungs3DLimited()){showLungsText('При экономии трафика 3D не скачивается автоматически. Ниже текстовое описание.',true);return;}
+   const limited=isLungs3DLimited();
+   const legacy=!saved&&(!navigator.onLine||limited)&&await checkLungs3DCache(LUNGS_3D_LEGACY);
+   if(!target.isConnected)return;
+   if(!saved&&!legacy&&!navigator.onLine){showLungsText('3D лёгких ещё не сохранено на устройстве. Открой эту вкладку с интернетом.');return;}
+   if(!saved&&!legacy&&limited){showLungsText('При экономии трафика 3D не скачивается автоматически. Ниже текстовое описание.',true);return;}
    if(!saved&&'serviceWorker' in navigator&&window.isSecureContext&&!navigator.serviceWorker.controller){
      let timeout;
      await Promise.race([
@@ -2866,7 +2870,7 @@ async function startLungs3D(){
    updateLungsStatus(saved?'3D лёгких сохранено для работы без интернета.':'Загружаю и сохраняю 3D лёгких…');
    const frame=document.createElement('iframe');
    frame.title='Лёгкие в 3D: дыхание, бронхиальное дерево и действие препаратов';
-   frame.src=LUNGS_3D_FILE;frame.hidden=true;
+   frame.src=legacy?LUNGS_3D_LEGACY:LUNGS_3D_FILE;frame.dataset.legacy=String(legacy);frame.hidden=true;
    frame.addEventListener('error',()=>{
      if(frame.isConnected)showLungsText('Не удалось открыть 3D лёгких. Ниже текстовое описание.',navigator.onLine);
    },{once:true});
@@ -2888,7 +2892,10 @@ async function saveLungs3D(){
    msg.port1.onmessage=event=>{clearTimeout(timeout);msg.port1.close();resolve(event.data?.ok===true);};
    worker.postMessage({type:'pharm-prepare-lungs'},[msg.port2]);
  });
- if(ok)void startLungs3D();
+ if(ok){
+   if(document.querySelector('#lungs3DView iframe[data-legacy="true"]'))closeLungs3D();
+   void startLungs3D();
+ }
  else updateLungsStatus('3D не удалось сохранить. Попробуй снова с интернетом.',true);
 }
 window.addEventListener('message',event=>{
@@ -2902,7 +2909,8 @@ window.addEventListener('message',event=>{
    if(reading)reading.hidden=true;
    void checkLungs3DCache().then(saved=>{
      if(!frame.isConnected)return;
-     updateLungsStatus(saved?'3D лёгких сохранено для работы без интернета.':'3D открыто. Чтобы смотреть модель без интернета, сохрани её.',!saved);
+     const legacy=frame.dataset.legacy==='true';
+     updateLungsStatus(saved&&!legacy?'3D лёгких сохранено для работы без интернета.':legacy?'Открыта предыдущая сохранённая модель. Новую анимацию можно сохранить с интернетом.':'3D открыто. Чтобы смотреть модель без интернета, сохрани её.',navigator.onLine&&(!saved||legacy));
    });
  }
  if(type==='pharm-lungs-unavailable'){
