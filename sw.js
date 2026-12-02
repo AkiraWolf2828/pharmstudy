@@ -1,6 +1,7 @@
-const CACHE = 'pharmstudy-offline-v19';
+const CACHE = 'pharmstudy-offline-v20';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
+const CHOL_CACHE='pharmstudy-cholinergic-v1';
 const home = new URL('index.html', self.registration.scope).href;
 const synapse = new URL('adrenergic-synapse.html', self.registration.scope).href;
 const authorLogo = new URL('pharmstudy-author-hq-v1.svg', self.registration.scope).href;
@@ -10,6 +11,7 @@ const heart = new URL('heart-3d-v2.html', self.registration.scope).href;
 const oldHeart = new URL('heart-3d-v1.html', self.registration.scope).href;
 const lungs=new URL('lungs-3d-v4.html',self.registration.scope).href;
 const oldLungs=['lungs-3d-v3.html','lungs-3d-v2.html','lungs-3d-v1.html'].map(file=>new URL(file,self.registration.scope).href);
+const chol3D = new URL('cholinergic-3d-v1.html', self.registration.scope).href;
 const assets = [home, synapse, authorLogo, appIcon, manifest];
 
 self.addEventListener('install', event => {
@@ -52,6 +54,19 @@ function getLungsBundle(){
   })().catch(()=>Response.error()).finally(()=>{lungsDownload=null;});
   return lungsDownload.then(response=>response.clone());
 }
+let cholDownload;
+function getChol3DBundle(){
+  if(cholDownload)return cholDownload.then(response=>response.clone());
+  cholDownload=(async()=>{
+    let cache;
+    try{cache=await caches.open(CHOL_CACHE);const saved=await cache.match(chol3D);if(saved?.ok)return saved;}catch{}
+    const response=await fetch(chol3D,{cache:'no-cache',signal:AbortSignal.timeout(27000)});
+    if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return Response.error();
+    try{await cache?.put(chol3D,response.clone());}catch{}
+    return response;
+  })().catch(()=>Response.error()).finally(()=>{cholDownload=null;});
+  return cholDownload.then(response=>response.clone());
+}
 self.addEventListener('message',event=>{
   if(event.data?.type==='pharm-prepare-lungs'&&event.ports?.[0]){
     event.waitUntil(getLungsBundle().then(async()=>{
@@ -73,6 +88,7 @@ self.addEventListener('fetch', event => {
   const shell = url.origin + url.pathname;
   if(shell===heart){event.respondWith(getHeartBundle());return;}
   if(shell===lungs){event.respondWith(getLungsBundle());return;}
+  if(shell===chol3D){event.respondWith(getChol3DBundle());return;}
   if(oldLungs.includes(shell)){event.respondWith(caches.open(LUNG_CACHE).then(async cache=>(await cache.match(shell))||fetch(event.request)));return;}
   if(shell===oldHeart){event.respondWith(caches.open(VISUAL_CACHE).then(async cache=>(await cache.match(oldHeart))||fetch(event.request)));return;}
   const asset = shell === self.registration.scope ? home : shell;

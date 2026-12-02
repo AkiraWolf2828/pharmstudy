@@ -519,6 +519,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
   .synapse-chain{order:5}
 }
 
+.chol-view-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 11px}
+.chol-view-tabs .scen-btn{width:auto;flex:0 1 auto;padding:9px 13px}
+.chol-view-tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#chol3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
+#chol3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
+#chol3DEmbedded[hidden],#cholinergicClassic[hidden]{display:none}
 .cholinergic-mobile-controls details{padding:9px 12px;margin-bottom:6px;border:1px solid var(--border);border-radius:13px;background:var(--card)}
 .cholinergic-mobile-controls summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--text)}
 .cholinergic-mobile-controls details[open] summary{margin-bottom:8px}
@@ -3269,12 +3275,63 @@ function playOrganScene(){
   scenes.forEach(svg=>svg.classList.add('playing'));
 }
 
+const CHOL_3D_FILE='./cholinergic-3d-v1.html',CHOL_3D_CACHE='pharmstudy-cholinergic-v1';
+async function chol3DSaved(){
+ try{return !!(await (await caches.open(CHOL_3D_CACHE)).match(new URL(CHOL_3D_FILE,document.baseURI).href))?.ok;}catch{return false;}
+}
+function chol3DLabel(text){const label=document.getElementById('chol3DStatus');if(label)label.textContent=text;}
+async function switchCholView(next){
+ const classic=document.getElementById('cholinergicClassic'), model=document.getElementById('chol3DEmbedded'), host=document.getElementById('chol3DView');
+ if(!classic||!model||!host)return;
+ const use3D=next==='3d';
+ model.hidden=!use3D;classic.hidden=use3D;
+ for(const b of document.querySelectorAll('[data-chol-view]'))b.setAttribute('aria-pressed',String(b.dataset.cholView===next));
+ if(!use3D){host.replaceChildren();delete host.dataset.loading;return;}
+ if(host.querySelector('iframe')||host.dataset.loading)return;
+ const attempt={};host.cholAttempt=attempt;host.dataset.loading='true';
+ const current=()=>host.isConnected&&!model.hidden&&host.cholAttempt===attempt;
+ try{
+   const saved=await chol3DSaved();if(!current())return;
+   if(!saved&&!navigator.onLine){chol3DLabel('3D-модель ещё не сохранена. Открой эту вкладку с интернетом. Схема 2D доступна без сети.');return;}
+   if(!saved&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
+     let timeout;const sw=navigator.serviceWorker;
+     await new Promise(resolve=>{
+       const ready=()=>{clearTimeout(timeout);sw.removeEventListener('controllerchange',ready);resolve();};
+       sw.addEventListener('controllerchange',ready);timeout=setTimeout(ready,2600);if(sw.controller)ready();
+     });
+   }
+   if(!current())return;
+   chol3DLabel(saved?'Открываю сохранённую 3D-модель…':'Загружаю 3D-модель для работы без интернета…');
+   const frame=document.createElement('iframe');frame.title='Холинергический синапс: интерактивный объёмный разрез';
+   frame.src=CHOL_3D_FILE;
+   const fail=()=>{
+     if(!frame.isConnected||frame.dataset.ready)return;
+     host.replaceChildren();chol3DLabel('Не удалось открыть 3D-модель. Схема 2D доступна в соседней вкладке. Для повтора открой «3D-модель» ещё раз.');
+   };
+   const timeout=setTimeout(fail,31000);frame.cholLoaded=()=>clearTimeout(timeout);
+   frame.addEventListener('error',fail,{once:true});host.append(frame);
+ }finally{if(host.cholAttempt===attempt)delete host.dataset.loading;}
+}
+window.addEventListener('message',e=>{
+ const frame=document.querySelector('#chol3DView iframe');
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
+ const {type,height,state}=e.data||{};
+ if(type==='pharm-chol-height'&&Number.isFinite(height))frame.style.height=Math.max(150,Math.min(3600,height))+'px';
+ if(type==='pharm-chol-state'&&(state==='3d'||state==='text')){
+   frame.dataset.ready=state;frame.cholLoaded?.();
+   void chol3DSaved().then(saved=>{
+     if(!frame.isConnected)return;
+     chol3DLabel(state==='text'?'3D недоступно: показано текстовое объяснение. Схема 2D сохранена в соседней вкладке.':saved?'3D-модель сохранена для офлайн-работы.':'3D-модель открыта. На этом устройстве офлайн-кэш пока не подтверждён.');
+   });
+ }
+});
 function switchSynapseTab(tab){
   const chol=document.getElementById('cholinergicPanel'), adr=document.getElementById('adrenergicPanel');
   if(!chol||!adr)return;
   const organ=document.getElementById('organPanel');
   if(tab!=='heart')closeHeart3D();
   if(tab!=='lungs')closeLungs3D();
+  if(tab!=='cholinergic')void switchCholView('2d');
   organ.hidden=!Object.hasOwn(ORGAN_SCENES,tab);
   if(!organ.hidden)renderOrganScene(tab);
   chol.style.display=tab==='cholinergic'?'':'none'; adr.style.display=tab==='adrenergic'?'':'none';
@@ -3293,6 +3350,12 @@ function renderSynapse(){
     </div>
     <div id="organPanel" hidden></div>
     <div id="cholinergicPanel">
+    <div class="chol-view-tabs" role="group" aria-label="Вид холинергического синапса">
+      <button class="scen-btn" type="button" data-chol-view="2d" aria-controls="cholinergicClassic" aria-pressed="true" onclick="switchCholView('2d')">Схема 2D</button>
+      <button class="scen-btn" type="button" data-chol-view="3d" aria-controls="chol3DEmbedded" aria-pressed="false" onclick="switchCholView('3d')">3D-модель</button>
+    </div>
+    <div id="chol3DEmbedded" hidden><p id="chol3DStatus" role="status"></p><div id="chol3DView"></div></div>
+    <div id="cholinergicClassic">
     <div class="cholinergic-mobile-controls" hidden>
       <details><summary>Работа синапса</summary><div data-cholinergic-controls="steps"></div></details>
       <details><summary>Изменения работы синапса</summary><div data-cholinergic-controls="scenarios"></div></details>
@@ -3475,6 +3538,7 @@ function renderSynapse(){
         <div class="synapse-chain-title">Что происходит</div>
         <div class="synapse-chain-text" id="synapseChainText">Физиологическая передача. Потенциал действия → вход Ca²⁺ → везикулы сливаются с мембраной → АХ выходит в щель → связывается с рецепторами → АХЭ разрушает АХ.</div>
       </div>
+    </div>
     </div>
     </div>
     <div id="adrenergicPanel" style="display:none"><iframe id="adrenergicFrame" data-src="adrenergic-synapse.html?v=b72aae81" title="Интерактивная визуализация адренергического синапса" style="display:block;width:100%;height:980px;border:0;border-radius:20px;background:transparent" loading="lazy"></iframe></div>`;
