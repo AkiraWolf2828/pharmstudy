@@ -3319,10 +3319,23 @@ window.addEventListener('message',e=>{
  if(type==='pharm-chol-height'&&Number.isFinite(height))frame.style.height=Math.max(150,Math.min(3600,height))+'px';
  if(type==='pharm-chol-state'&&(state==='3d'||state==='text')){
    frame.dataset.ready=state;frame.cholLoaded?.();
-   void chol3DSaved().then(saved=>{
+   void (async()=>{
+     let saved=await chol3DSaved();
+     if(!saved&&navigator.onLine&&frame.isConnected){
+       // A previous site worker can still control the first opened page after update.
+       // In that case explicitly retain the complete bundle after successful start.
+       try{
+         const url=new URL(CHOL_3D_FILE,document.baseURI).href;
+         const response=await fetch(url,{signal:AbortSignal.timeout(12000)});
+         if(response.ok&&response.headers.get('content-type')?.includes('text/html')){
+           await (await caches.open(CHOL_3D_CACHE)).put(url,response);
+         }
+         saved=await chol3DSaved();
+       }catch{}
+     }
      if(!frame.isConnected)return;
      chol3DLabel(state==='text'?'3D недоступно: показано текстовое объяснение. Схема 2D сохранена в соседней вкладке.':saved?'3D-модель сохранена для офлайн-работы.':'3D-модель открыта. На этом устройстве офлайн-кэш пока не подтверждён.');
-   });
+   })();
  }
 });
 function switchSynapseTab(tab){
