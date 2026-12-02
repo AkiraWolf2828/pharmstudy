@@ -525,6 +525,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 #chol3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
 #chol3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
 #chol3DEmbedded[hidden],#cholinergicClassic[hidden]{display:none}
+.adr-view-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 11px}
+.adr-view-tabs .scen-btn{width:auto;flex:0 1 auto;padding:9px 13px}
+.adr-view-tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#adr3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
+#adr3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
+#adr3DEmbedded[hidden],#adrenergicFrame[hidden]{display:none!important}
 .cholinergic-mobile-controls details{padding:9px 12px;margin-bottom:6px;border:1px solid var(--border);border-radius:13px;background:var(--card)}
 .cholinergic-mobile-controls summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--text)}
 .cholinergic-mobile-controls details[open] summary{margin-bottom:8px}
@@ -3338,6 +3344,70 @@ window.addEventListener('message',e=>{
    })();
  }
 });
+const ADR_3D_FILE='./adrenergic-3d-v1.html',ADR_3D_CACHE='pharmstudy-adrenergic-v1';
+async function adr3DSaved(){
+ try{return !!(await (await caches.open(ADR_3D_CACHE)).match(new URL(ADR_3D_FILE,document.baseURI).href))?.ok;}catch{return false;}
+}
+function adr3DLabel(text){const label=document.getElementById('adr3DStatus');if(label)label.textContent=text;}
+async function switchAdrView(next){
+ const classic=document.getElementById('adrenergicFrame'), model=document.getElementById('adr3DEmbedded'), host=document.getElementById('adr3DView');
+ if(!classic||!model||!host)return;
+ const use3D=next==='3d';
+ model.hidden=!use3D;classic.hidden=use3D;
+ for(const b of document.querySelectorAll('[data-adr-view]'))b.setAttribute('aria-pressed',String(b.dataset.adrView===next));
+ if(!use3D){host.replaceChildren();delete host.dataset.loading;if(document.getElementById('adrenergicPanel').style.display!=='none'&&!classic.hasAttribute('src'))classic.src=classic.dataset.src;return;}
+ classic.removeAttribute('src');
+ if(host.querySelector('iframe')||host.dataset.loading)return;
+ const attempt={};host.adrAttempt=attempt;host.dataset.loading='true';
+ const current=()=>host.isConnected&&!model.hidden&&host.adrAttempt===attempt;
+ try{
+   const saved=await adr3DSaved();if(!current())return;
+   if(!saved&&!navigator.onLine){adr3DLabel('3D-модель ещё не сохранена. Открой эту вкладку с интернетом. Схема 2D доступна без сети.');return;}
+   if(!saved&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
+     let timeout;const sw=navigator.serviceWorker;
+     await new Promise(resolve=>{
+       const ready=()=>{clearTimeout(timeout);sw.removeEventListener('controllerchange',ready);resolve();};
+       sw.addEventListener('controllerchange',ready);timeout=setTimeout(ready,2600);if(sw.controller)ready();
+     });
+   }
+   if(!current())return;
+   adr3DLabel(saved?'Открываю сохранённую 3D-модель…':'Загружаю 3D-модель для работы без интернета…');
+   const frame=document.createElement('iframe');frame.title='Адренергический синапс: интерактивный объёмный разрез';
+   frame.src=ADR_3D_FILE;
+   const fail=()=>{
+     if(!frame.isConnected||frame.dataset.ready)return;
+     host.replaceChildren();adr3DLabel('Не удалось открыть 3D-модель. Схема 2D доступна в соседней вкладке. Для повтора открой «3D-модель» ещё раз.');
+   };
+   const timeout=setTimeout(fail,31000);frame.adrLoaded=()=>clearTimeout(timeout);
+   frame.addEventListener('error',fail,{once:true});host.append(frame);
+ }finally{if(host.adrAttempt===attempt)delete host.dataset.loading;}
+}
+window.addEventListener('message',e=>{
+ const frame=document.querySelector('#adr3DView iframe');
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
+ const {type,height,state}=e.data||{};
+ if(type==='pharm-adr-height'&&Number.isFinite(height))frame.style.height=Math.max(150,Math.min(3600,height))+'px';
+ if(type==='pharm-adr-state'&&(state==='3d'||state==='text')){
+   frame.dataset.ready=state;frame.adrLoaded?.();
+   void (async()=>{
+     let saved=await adr3DSaved();
+     if(!saved&&navigator.onLine&&frame.isConnected){
+       // A previous site worker can still control the first opened page after update.
+       // In that case explicitly retain the complete bundle after successful start.
+       try{
+         const url=new URL(ADR_3D_FILE,document.baseURI).href;
+         const response=await fetch(url,{signal:AbortSignal.timeout(12000)});
+         if(response.ok&&response.headers.get('content-type')?.includes('text/html')){
+           await (await caches.open(ADR_3D_CACHE)).put(url,response);
+         }
+         saved=await adr3DSaved();
+       }catch{}
+     }
+     if(!frame.isConnected)return;
+     adr3DLabel(state==='text'?'3D недоступно: показано текстовое объяснение. Схема 2D сохранена в соседней вкладке.':saved?'3D-модель сохранена для офлайн-работы.':'3D-модель открыта. На этом устройстве офлайн-кэш пока не подтверждён.');
+   })();
+ }
+});
 function switchSynapseTab(tab){
   const chol=document.getElementById('cholinergicPanel'), adr=document.getElementById('adrenergicPanel');
   if(!chol||!adr)return;
@@ -3350,8 +3420,8 @@ function switchSynapseTab(tab){
   chol.style.display=tab==='cholinergic'?'':'none'; adr.style.display=tab==='adrenergic'?'':'none';
   document.querySelectorAll('[data-synapse-tab]').forEach(b=>{const active=b.dataset.synapseTab===tab;b.style.background=active?'var(--accent)':'var(--card)';b.style.color=active?'#fff':'var(--text)';b.style.borderColor=active?'var(--accent)':'var(--border)';});
   const frame=document.getElementById('adrenergicFrame'); if(frame){
-    if(tab==='adrenergic'&&!frame.hasAttribute('src'))frame.src=frame.dataset.src;
-    if(tab!=='adrenergic')frame.removeAttribute('src');
+    if(tab==='adrenergic'&&document.getElementById('adr3DEmbedded').hidden&&!frame.hasAttribute('src'))frame.src=frame.dataset.src;
+    if(tab!=='adrenergic'){void switchAdrView('2d');frame.removeAttribute('src');}
   }
 }
 function renderSynapse(){
@@ -3554,7 +3624,13 @@ function renderSynapse(){
     </div>
     </div>
     </div>
-    <div id="adrenergicPanel" style="display:none"><iframe id="adrenergicFrame" data-src="adrenergic-synapse.html?v=b72aae81" title="Интерактивная визуализация адренергического синапса" style="display:block;width:100%;height:980px;border:0;border-radius:20px;background:transparent" loading="lazy"></iframe></div>`;
+    <div id="adrenergicPanel" style="display:none">
+      <div class="adr-view-tabs" role="group" aria-label="Вид адренергического синапса">
+        <button class="scen-btn" type="button" data-adr-view="2d" aria-controls="adrenergicFrame" aria-pressed="true" onclick="switchAdrView('2d')">Схема 2D</button>
+        <button class="scen-btn" type="button" data-adr-view="3d" aria-controls="adr3DEmbedded" aria-pressed="false" onclick="switchAdrView('3d')">3D-модель</button>
+      </div>
+      <div id="adr3DEmbedded" hidden><p id="adr3DStatus" role="status"></p><div id="adr3DView"></div></div>
+      <iframe id="adrenergicFrame" data-src="adrenergic-synapse.html?v=b72aae81" title="Интерактивная визуализация адренергического синапса" style="display:block;width:100%;height:980px;border:0;border-radius:20px;background:transparent" loading="lazy"></iframe></div>`;
   const svg=document.getElementById('synapseSvg');
   const tooltip=document.getElementById('synapseTooltip');
   const stage=svg.parentElement;
