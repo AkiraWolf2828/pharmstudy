@@ -1,5 +1,6 @@
-const CACHE = 'pharmstudy-offline-v15';
+const CACHE = 'pharmstudy-offline-v16';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
+const LUNG_CACHE='pharmstudy-lungs-v1';
 const home = new URL('index.html', self.registration.scope).href;
 const synapse = new URL('adrenergic-synapse.html', self.registration.scope).href;
 const authorLogo = new URL('pharmstudy-author-hq-v1.svg', self.registration.scope).href;
@@ -7,6 +8,7 @@ const appIcon = new URL('pharmstudy-icon-v4.svg', self.registration.scope).href;
 const manifest = new URL('manifest.webmanifest', self.registration.scope).href;
 const heart = new URL('heart-3d-v2.html', self.registration.scope).href;
 const oldHeart = new URL('heart-3d-v1.html', self.registration.scope).href;
+const lungs=new URL('lungs-3d-v1.html',self.registration.scope).href;
 const assets = [home, synapse, authorLogo, appIcon, manifest];
 
 self.addEventListener('install', event => {
@@ -15,7 +17,8 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key =>
     (key.startsWith('pharmstudy-offline-') && key !== CACHE) ||
-    (key.startsWith('pharmstudy-visuals-') && key !== VISUAL_CACHE)
+    (key.startsWith('pharmstudy-visuals-') && key !== VISUAL_CACHE) ||
+    (key.startsWith('pharmstudy-lungs-') && key !== LUNG_CACHE)
   ).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
@@ -34,7 +37,28 @@ function getHeartBundle(){
   })().catch(()=>Response.error()).finally(()=>{heartDownload=null;});
   return heartDownload.then(response=>response.clone());
 }
+let lungsDownload;
+function getLungsBundle(){
+  if(lungsDownload)return lungsDownload.then(response=>response.clone());
+  lungsDownload=(async()=>{
+    const cache=await caches.open(LUNG_CACHE);
+    const cached=await cache.match(lungs);
+    if(cached?.ok)return cached;
+    const response=await fetch(lungs,{cache:'no-cache',signal:AbortSignal.timeout(28000)});
+    if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return Response.error();
+    try{await cache.put(lungs,response.clone());}catch{}
+    return response;
+  })().catch(()=>Response.error()).finally(()=>{lungsDownload=null;});
+  return lungsDownload.then(response=>response.clone());
+}
 self.addEventListener('message',event=>{
+  if(event.data?.type==='pharm-prepare-lungs'&&event.ports?.[0]){
+    event.waitUntil(getLungsBundle().then(async()=>{
+      const saved=await (await caches.open(LUNG_CACHE)).match(lungs);
+      event.ports[0].postMessage({ok:!!saved?.ok});
+    }).catch(()=>event.ports[0].postMessage({ok:false})));
+    return;
+  }
   if(event.data?.type!=='pharm-prepare-heart'||!event.ports?.[0])return;
   event.waitUntil(getHeartBundle().then(async()=>{
     const cache=await caches.open(VISUAL_CACHE);
@@ -47,6 +71,7 @@ self.addEventListener('fetch', event => {
   if(event.request.method !== 'GET') return;
   const shell = url.origin + url.pathname;
   if(shell===heart){event.respondWith(getHeartBundle());return;}
+  if(shell===lungs){event.respondWith(getLungsBundle());return;}
   if(shell===oldHeart){event.respondWith(caches.open(VISUAL_CACHE).then(async cache=>(await cache.match(oldHeart))||fetch(event.request)));return;}
   const asset = shell === self.registration.scope ? home : shell;
   if(!assets.includes(asset)) return;

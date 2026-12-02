@@ -1086,10 +1086,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
  .heart-3d-entry{margin:0 auto 10px;max-width:1080px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
  .heart-3d-actions{display:flex;flex-wrap:wrap;gap:6px}
  .heart-3d-actions button{min-height:40px}
- .heart-3d-actions button[hidden]{display:none}
+ .heart-3d-actions button[hidden],#heart3DText[hidden]{display:none}
+ #heart3DText dd{margin:0 0 .65rem}
  .heart-3d-entry p{margin:7px 0 0;color:var(--text-muted);font-size:12px;line-height:1.35}
  #heart3DView iframe{display:block;width:100%;height:760px;margin:0 auto;border:0;border-radius:16px;background:#191826}
  #heart3DView iframe[hidden]{display:none}
+ #lungs3DView iframe{display:block;width:100%;height:880px;margin:0 auto;border:0;border-radius:16px;background:#191826}
+ #lungs3DView iframe[hidden],#lungs3DText[hidden]{display:none}
+ #lungs3DText [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+ @media(max-width:720px){#lungs3DView iframe{height:1100px}}
  @media(max-width:720px){#heart3DView iframe{height:980px}}
  .organ-signal{opacity:0}
  .organ-scene.playing .organ-signal{animation:organ-signal 4s ease-in-out infinite}
@@ -1180,37 +1185,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
  .organ-scenario-layout{grid-template-columns:minmax(0,1fr) minmax(94px,29%);gap:6px}
  .organ-scenario-controls .scen-btn{padding:6px;font-size:11px}
 }
-.lung-signal{opacity:0}
-.lung-scene.playing .lung-signal{animation:lung-signal 4s ease-in-out infinite}
-.lung-lumen{transform-origin:331px 130px;transform:scale(var(--lumen-end))}
-.lung-anatomy-key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;color:var(--text);font-size:12px;line-height:1.35}
-.lung-anatomy-key span{display:inline-flex;align-items:center;gap:4px}
-.lung-anatomy-key i{width:9px;height:9px;border-radius:2px;display:inline-block;background:var(--swatch)}
-@media(prefers-reduced-motion:no-preference){.lung-scene.playing .lung-lumen{animation:lung-lumen 4s ease infinite}}
-@keyframes lung-lumen{0%,25%,100%{transform:scale(var(--lumen-start))}55%,76%{transform:scale(var(--lumen-end))}}
-@keyframes lung-signal{0%{transform:translate(0,0);opacity:0}5%{opacity:1}21%{transform:translate(107px,-53px);opacity:1}25%,100%{transform:translate(107px,-53px);opacity:0}}
-@media(prefers-reduced-motion:no-preference){
-.lung-scene.playing .lung-breath{transform-origin:112px 145px;animation:lung-breath 4s ease-in-out infinite}
-.lung-narrow.playing .lung-wall{transform-origin:331px 130px;animation:lung-contract 4s ease-in-out infinite}
-.lung-scene.playing .lung-dry{animation:lung-dry 4s ease-in-out infinite}
-}
-@keyframes lung-breath{50%{transform:scale(1.09,1.06)}}
-@keyframes lung-contract{35%,70%{transform:scale(.94)}}
-@keyframes lung-dry{0%,25%,100%{opacity:0}55%,80%{opacity:1}}
-@media(prefers-reduced-motion:no-preference){
- .lung-irritation.playing :is(.lung-breath,.lung-section-motion){animation:lung-cough 4s ease-in-out infinite}
- .lung-mucus.playing :is(.lung-secretion,.lung-section-secretion){animation:lung-secretion 4s ease-in-out infinite}
- .lung-acetylcysteine.playing .lung-thick-mucus{animation:lung-thin-before 4s ease-in-out infinite}
- .lung-acetylcysteine.playing .lung-thin-mucus{animation:lung-thin-after 4s ease-in-out infinite}
-}
-@keyframes lung-cough{0%,100%{transform:none}35%{transform:scale(1.09,1.07)}40%,48%{transform:translateY(3px) scale(.94,.90)}44%,52%{transform:translateY(-2px) scale(1.03)}66%{transform:none}}
-.lung-section-motion{transform-origin:331px 130px}
-.lung-section-secretion{transform-origin:331px 163px}
-@keyframes lung-secretion{0%,100%{opacity:.22;scale:1 .45}57%,82%{opacity:1;scale:1 1}}
-@keyframes lung-thin-before{0%,24%,100%{opacity:1}58%,82%{opacity:0}}
-@keyframes lung-thin-after{0%,24%,100%{opacity:0}58%,82%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.lung-acetylcysteine .lung-thick-mucus{opacity:0}.lung-acetylcysteine .lung-thin-mucus{opacity:1}}
-.lung-thin-mucus{opacity:0}
 @media(prefers-reduced-motion:no-preference){
  .organ-scene.playing.eye-dilate .organ-effect{animation:eye-dilate 4s ease infinite}
  .organ-scene.playing .eye-tears{animation:eye-tears 4s ease-in-out infinite}
@@ -2767,66 +2741,190 @@ function renderClassifyReport(){
       <button class="next-btn" style="background:transparent;color:var(--text-muted);margin-top:8px;box-shadow:none" onclick="setScreen('dashboard')">На главную</button>
     </div>`;
 }
-const LUNG_MODES={
-  narrow:['М₃ · Ацетилхолин','Ацетилхолин активирует М₃-рецепторы. Гладкая мышца бронха сокращается, просвет сужается.',38,23,'АХ','Парасимпатическое окончание'],
-  widen:['β₂ · Сальбутамол','Сальбутамол активирует β₂-рецепторы гладкой мускулатуры. Мышца расслабляется, просвет бронха увеличивается.',23,46,'β₂-агонист','Препарат'],
-  ipratropium:['Ипратропия бромид','Блокада М-рецепторов ослабляет сокращение бронха, вызванное ацетилхолином. Сухость во рту — возможный побочный эффект. Ветвящиеся штрихи — условный значок сухости во рту, а не трещины или пересыхание ткани бронха.',23,42,'М-блокатор','Препарат'],
-  mucus:['Избыток мокроты','Слизь постепенно накапливается внутри бронха и занимает часть просвета. Жёлтые скопления видны в ветвях бронхиального дерева перед альвеолами. Фиолетовые гроздья обозначают альвеолы.',38,38,'Слизь','Секрет бронхов'],
-  acetylcysteine:['Ацетилцистеин','Разрывает дисульфидные связи в компонентах слизи и снижает её вязкость. На схеме густой секрет становится менее вязким и распределяется тоньше, а мышечный слой и диаметр просвета не меняются. Видимое разжижение условно и не обозначает уменьшение количества секрета.',38,38,'Муколитик','Препарат'],
-  irritation:['Раздражение и кашель','Раздражение дыхательных путей запускает кашлевой рефлекс. Короткие толчки лёгких условно показывают резкий кашлевой выдох. Это отдельный процесс от сокращения гладкой мышцы бронха.',38,38,'Раздражитель','Дыхательные пути']
+const LUNGS_3D_FILE='./lungs-3d-v1.html';
+const LUNGS_3D_CACHE='pharmstudy-lungs-v1';
+const LUNGS_TEXT={
+  "normal": {
+    "label": "Спокойное дыхание",
+    "target": "Лёгкие и проводящие дыхательные пути",
+    "visible": "На вдохе лёгкие расширяются, на выдохе уменьшаются. В разрезе — открытый просвет внутрилёгочного бронха.",
+    "detail": "Дыхательная мускулатура меняет объём грудной клетки. Модель условно показывает изменение объёма лёгких, а не движение диафрагмы или расчёт воздушного потока.",
+    "source": "Атлас Duke, дыхательная система; Харкевич, гл. 13."
+  },
+  "spasm": {
+    "label": "Бронхоспазм · М₃",
+    "target": "М₃-рецепторы гладких мышц бронха",
+    "visible": "Просвет в разрезе сужается. На лёгких подсвечены ветви бронхов, а не альвеолы.",
+    "detail": "Ацетилхолин активирует М₃-рецепторы гладких мышц. Через Gq, фосфолипазу C и IP₃ повышается внутриклеточный Ca²⁺, гладкие мышцы сокращаются. Это один механизм бронхоспазма; схема не показывает все причины обструкции.",
+    "source": "Харкевич, гл. 3 и 13; кафедральная методичка «Холиноблокаторы и миорелаксанты»."
+  },
+  "salbutamol": {
+    "label": "Сальбутамол",
+    "target": "β₂-рецепторы гладких мышц бронха",
+    "visible": "В сравнении с бронхоспазмом мышечный слой расслабляется, просвет в разрезе расширяется.",
+    "detail": "Сальбутамол стимулирует β₂-рецепторы: Gs → аденилатциклаза → ↑ цАМФ → расслабление гладких мышц. Модель показывает бронхолитический эффект, а не разжижение слизи или изменение объёма альвеол под действием препарата.",
+    "source": "Харкевич, с. 18, 87–89; кафедральная классификация, с. 5, 20."
+  },
+  "ipratropium": {
+    "label": "Ипратропия бромид",
+    "target": "М-холинорецепторы, включая М₃ бронхов",
+    "visible": "На фоне холинергического спазма сужение ослабевает: просвет становится шире без стимуляции β₂.",
+    "detail": "Ипратропий блокирует М-холинорецепторы. Ацетилхолин меньше сокращает гладкие мышцы бронха. Сухость во рту — возможный нежелательный эффект, а не трещины или повреждение ткани бронха.",
+    "source": "Харкевич, с. 87, 90; «Холиноблокаторы и миорелаксанты»; кафедральная классификация, с. 3, 20."
+  },
+  "mucus": {
+    "label": "Густая мокрота",
+    "target": "Секрет на стенках проводящих бронхов",
+    "visible": "Янтарный слой занимает часть просвета. Мышечный слой не сокращается.",
+    "detail": "Вязкий секрет может затруднять проходимость дыхательных путей. На общей модели подсвечены ветви бронхиального дерева; в увеличении видно сам секрет. Мокрота не изображается как жидкость внутри альвеол.",
+    "source": "Харкевич, с. 86; атлас Duke, дыхательная система."
+  },
+  "acetylcysteine": {
+    "label": "Ацетилцистеин",
+    "target": "Дисульфидные связи компонентов мокроты",
+    "visible": "Секрет разжижается и условно растекается вдоль стенки. Диаметр мышечного кольца не меняется.",
+    "detail": "Свободные тиольные группы ацетилцистеина разрывают дисульфидные связи в компонентах слизи. Вязкость снижается, отделение секрета облегчается. Тонкий слой здесь означает другую консистенцию, не доказанное уменьшение количества секрета. Это не бронхолитик.",
+    "source": "Харкевич, с. 86–87; кафедральная классификация, с. 20."
+  },
+  "cough": {
+    "label": "Раздражение и кашель",
+    "target": "Кашлевой рефлекс",
+    "visible": "После вдоха следует короткий резкий выдох. Кольцо гладких мышц в разрезе не имитирует кашель.",
+    "detail": "Кашель — защитный рефлекс. Резкие движения модели обозначают форсированный выдох, а не спазм бронхов. Движение грудной клетки, голосовой щели и диафрагмы здесь не моделируется.",
+    "source": "Харкевич, гл. 13; учебное условное изображение."
+  }
 };
-function renderLungs(mode='narrow'){
-  const [title,description,from,to,signal,origin]=LUNG_MODES[mode];
-  document.getElementById('organPanel').innerHTML=`
-    <div class="organ-scenario-layout">
-    <div class="organ-scenario-controls" role="group" aria-label="Сценарии действия на бронхи">
-      ${Object.entries(LUNG_MODES).map(([key,item])=>`<button type="button" class="scen-btn ${key===mode?'active':''}" aria-pressed="${key===mode}" data-lung-mode="${key}">${key==='acetylcysteine'?'Ацетил&shy;цистеин':item[0]}</button>`).join('')}
-    </div>
-    <div class="organ-scenario-stage"><svg class="organ-scene lung-scene lung-${mode}" viewBox="0 0 460 290" role="img" aria-label="Лёгкие, бронхи и изменение просвета бронха">
-      <rect width="460" height="290" rx="18" fill="#18213e"/>
-      <g class="lung-breath"><path d="M99 58C61 47 34 103 32 157S65 203 108 171V72ZM126 58C164 47 191 103 193 157S160 203 117 171V72Z" fill="#75539c" stroke="#e0c8f8" stroke-width="3"/>
-      <path d="M112 38V89L71 122M112 89l41 33m-82 0-19 8m19-8 2 23m80-23 19 8m-19-8-2 23" fill="none" stroke="#8ce4d4" stroke-width="6" stroke-linecap="round"/>
-      <g fill="#a68cd1" stroke="#e0c8f8" stroke-width="1.4">
-        ${[[49,135],[73,151],[175,135],[151,151]].map(([x,y])=>`<g transform="translate(${x} ${y})"><circle cx="-5" cy="3" r="5"/><circle cx="5" cy="3" r="5"/><circle cy="10" r="5"/></g>`).join('')}
-      </g>
-      ${['mucus','acetylcysteine'].includes(mode)?`<g fill="#efbe6e">${[[54,129,161],[72,137,87],[170,129,19],[152,137,94],[90,107,141],[134,107,39]].map(([x,y,angle])=>`<g transform="translate(${x} ${y}) rotate(${angle})"><ellipse class="lung-secretion lung-thick-mucus" rx="4" ry="2.7"/>${mode==='acetylcysteine'?'<path class="lung-thin-mucus" d="M-5 0H5" fill="none" stroke="#efbe6e" stroke-width="1.1" stroke-linecap="round"/>':''}</g>`).join('')}</g>`:''}
-      ${mode==='ipratropium'?'<path class="lung-dry" d="m110 59 3 4-2 4 3 4-2 5m-1-9-3 2m6 2 3-2m-31 39 4-1 1 4 4-1m-5-3 1-3m42 4-1 3 4 1 1 4m-1-4 4-1m-72 25 3 3-2 4 3 4m-3-4-3 1m83-7-3 3 2 4-4 3m4-3 3 2" stroke="#ffe5bc" stroke-width="1.2" stroke-linecap="round" fill="none"/>':''}
-      </g>
-      <path d="M173 130H246" stroke="#8ac0e0" stroke-width="2" stroke-dasharray="5 5"/>
-      <g class="lung-section-motion">
-      <circle cx="331" cy="130" r="68" fill="#513958" stroke="#e1c2e5" stroke-width="2"/>
-      <path d="M268 118Q273 86 301 75M349 68Q379 75 391 104M393 156Q384 181 358 191M312 192Q285 186 274 162" fill="none" stroke="#8ce4d4" stroke-width="7" stroke-linecap="round"/>
-      <circle class="lung-wall" cx="331" cy="130" r="54" fill="#ba6fb2" stroke="#d891ca" stroke-width="2"/>
-      <g class="lung-lumen" style="--lumen-start:${from/46};--lumen-end:${to/46}">
-        <circle cx="331" cy="130" r="46" fill="#131b32" stroke="#ffd3e4" stroke-width="4"/>
-        <circle cx="331" cy="130" r="42.5" fill="none" stroke="#f4b7cf" stroke-width="1.4" stroke-dasharray="1 2.4"/>
-      </g>
-      ${['mucus','acetylcysteine'].includes(mode)?`<g class="lung-section-secretion lung-thick-mucus" fill="#efbe6e">
-        <path d="M298 143Q308 141 316 148T334 149Q347 141 364 143Q354 165 331 167Q310 166 298 143Z"/>
-        <path d="M307 147Q317 148 327 155" fill="none" stroke="#ffe4a4" stroke-width="2" opacity=".6"/>
-        <circle cx="323" cy="142" r="3"/><circle cx="346" cy="141" r="2.5"/>
-      </g>`:''}
-      ${mode==='acetylcysteine'?'<path class="lung-thin-mucus" d="M305 151Q331 178 357 151" fill="none" stroke="#efbe6e" stroke-width="3" stroke-linecap="round"/>':''}
-      ${mode==='ipratropium'?`<g class="lung-dry" fill="none" stroke="#ffe5bc" stroke-linecap="round">
-        <path d="m288 117 5 4-2 5 6 4-3 6m-2-10-6 2m9 1 4-4m62-23-5 7 4 4-6 6 2 6m4-12 6 1m-10 5-4-1m-11 50 1-6 6-3-2-6m-4 9-5-3" stroke-width="1.4"/>
-        <path d="m283 112 2 3-1 4m82-15 2 4-2 4m-15 51 5 1 2-4" stroke-width=".7" opacity=".7"/>
-      </g>`:''}
-      </g>
-      ${mode==='ipratropium'?'<text x="332" y="249" fill="#ffe5bc" text-anchor="middle" font-size="13">Штрихи — условный значок</text>':''}
-      <g class="lung-signal" fill="#ffe5aa"><circle cx="224" cy="243" r="6"/><text x="224" y="229" text-anchor="middle" font-size="15">${signal}</text></g>
-      <g fill="#f1e2ff" font-size="16" text-anchor="middle"><text x="112" y="211">Бронхи</text><text x="331" y="44">Бронх в разрезе</text><text x="128" y="271">${origin}</text><text x="365" y="221">${{narrow:'М₃',widen:'β₂',ipratropium:'М₃ блок.'}[mode]||''}</text></g>
-    </svg><div class="lung-anatomy-key" aria-label="Слои стенки внутрилёгочного бронха">
-      <span><i style="--swatch:#ffd3e4" aria-hidden="true"></i>Реснитчатый эпителий</span>
-      <span><i style="--swatch:#ba6fb2" aria-hidden="true"></i>Гладкая мышца</span>
-      <span><i style="--swatch:#8ce4d4" aria-hidden="true"></i>Хрящевые пластинки</span>
-    </div></div></div>
-    <div class="synapse-info"><div class="synapse-info-title">${title}</div><div class="synapse-info-desc">${description}</div></div>`;
-  document.querySelectorAll('[data-lung-mode]').forEach(button=>button.addEventListener('click',()=>{
-    const key=button.dataset.lungMode;
-    renderLungs(key);
-    document.querySelector(`[data-lung-mode="${key}"]`).focus({preventScroll:true});
-  }));
-  playOrganScene();
+let lungs3DDeviceFallback='';
+let visualizationWebGL2;
+function supportsVisualization3D(){
+  if(visualizationWebGL2!==undefined)return visualizationWebGL2;
+  try{
+    const probe=document.createElement('canvas');
+    probe.width=1;probe.height=1;
+    const gl=probe.getContext('webgl2',{antialias:false,powerPreference:'low-power'});
+    visualizationWebGL2=!!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  }catch{visualizationWebGL2=false;}
+  return visualizationWebGL2;
+}
+function lungTextMode(id){
+  const c=LUNGS_TEXT[id];
+  const article=document.getElementById('lungs3DText');
+  if(!article||!c)return;
+  article.querySelector('[data-lung-detail-title]').textContent=c.target;
+  article.querySelector('[data-lung-detail-mechanism]').textContent=c.detail;
+  article.querySelector('[data-lung-detail-source]').textContent=c.source;
+  for(const b of article.querySelectorAll('[data-lung-text]'))b.setAttribute('aria-pressed',String(b.dataset.lungText===id));
+}
+function updateLungsStatus(text,canSave=false){
+  const label=document.getElementById('lungs3DStatus');
+  if(label)label.textContent=text;
+  const save=document.getElementById('lungs3DSave');
+  if(save)save.hidden=!canSave;
+}
+function closeLungs3D(){
+  const target=document.getElementById('lungs3DView');
+  if(target)target.replaceChildren();
+}
+function showLungsText(reason,canSave=false,device=false){
+  if(device)lungs3DDeviceFallback=reason;
+  closeLungs3D();updateLungsStatus(reason,canSave);
+  const reading=document.getElementById('lungs3DText');
+  if(reading)reading.hidden=false;
+}
+async function checkLungs3DCache(){
+  try{
+    if(!('caches' in window)||!(await caches.has(LUNGS_3D_CACHE)))return false;
+    const cache=await caches.open(LUNGS_3D_CACHE);
+    return !!(await cache.match(new URL(LUNGS_3D_FILE,document.baseURI).href));
+  }catch{return false;}
+}
+function isLungs3DLimited(){
+  const connection=navigator.connection;
+  return !!connection?.saveData||/^(2g|slow-2g)$/.test(connection?.effectiveType||'');
+}
+async function startLungs3D(){
+ const target=document.getElementById('lungs3DView');
+ if(!target||target.dataset.starting||target.querySelector('iframe'))return;
+ if(lungs3DDeviceFallback){showLungsText(lungs3DDeviceFallback);return;}
+ if(!supportsVisualization3D()){showLungsText('Браузер не смог открыть 3D. Ниже только текст.',false,true);return;}
+ target.dataset.starting='true';
+ try{
+   const saved=await checkLungs3DCache();
+   if(!target.isConnected)return;
+   if(!saved&&!navigator.onLine){showLungsText('3D лёгких ещё не сохранено на устройстве. Открой эту вкладку с интернетом.');return;}
+   if(!saved&&isLungs3DLimited()){showLungsText('При экономии трафика 3D не скачивается автоматически. Ниже текстовое описание.',true);return;}
+   if(!saved&&'serviceWorker' in navigator&&window.isSecureContext&&!navigator.serviceWorker.controller){
+     let timeout;
+     await Promise.race([
+       new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})),
+       new Promise(resolve=>{timeout=setTimeout(resolve,2400);})
+     ]);
+     clearTimeout(timeout);
+   }
+   if(!target.isConnected)return;
+   updateLungsStatus(saved?'3D лёгких сохранено для работы без интернета.':'Загружаю и сохраняю 3D лёгких…');
+   const frame=document.createElement('iframe');
+   frame.title='Лёгкие в 3D: дыхание, бронхиальное дерево и действие препаратов';
+   frame.src=LUNGS_3D_FILE;frame.hidden=true;
+   frame.addEventListener('error',()=>{
+     if(frame.isConnected)showLungsText('Не удалось открыть 3D лёгких. Ниже текстовое описание.',navigator.onLine);
+   },{once:true});
+   target.appendChild(frame);
+   setTimeout(()=>{
+     if(frame.isConnected&&frame.dataset.loaded!=='true')showLungsText('Не удалось открыть 3D лёгких. Ниже текстовое описание.',navigator.onLine);
+   },31000);
+ }finally{delete target.dataset.starting;}
+}
+async function saveLungs3D(){
+ if(lungs3DDeviceFallback)return;
+ const registration=await navigator.serviceWorker?.getRegistration();
+ const worker=registration?.active||navigator.serviceWorker?.controller;
+ if(!worker){updateLungsStatus('Офлайн-кэш ещё не готов. Обнови сайт с интернетом.',true);return;}
+ updateLungsStatus('Сохраняю 3D лёгких для работы без сети…');
+ const msg=new MessageChannel();
+ const ok=await new Promise(resolve=>{
+   const timeout=setTimeout(()=>{msg.port1.close();resolve(false);},31000);
+   msg.port1.onmessage=event=>{clearTimeout(timeout);msg.port1.close();resolve(event.data?.ok===true);};
+   worker.postMessage({type:'pharm-prepare-lungs'},[msg.port2]);
+ });
+ if(ok)void startLungs3D();
+ else updateLungsStatus('3D не удалось сохранить. Попробуй снова с интернетом.',true);
+}
+window.addEventListener('message',event=>{
+ const frame=document.querySelector('#lungs3DView iframe');
+ if(!frame||event.origin!==location.origin||event.source!==frame.contentWindow)return;
+ const {type,height,reason}=event.data||{};
+ if(type==='pharm-lungs-height'&&Number.isFinite(height))frame.style.height=Math.min(2500,Math.max(300,Math.ceil(height)))+'px';
+ if(type==='pharm-lungs-ready'){
+   frame.dataset.loaded='true';frame.hidden=false;
+   const reading=document.getElementById('lungs3DText');
+   if(reading)reading.hidden=true;
+   void checkLungs3DCache().then(saved=>{
+     if(!frame.isConnected)return;
+     updateLungsStatus(saved?'3D лёгких сохранено для работы без интернета.':'3D открыто. Чтобы смотреть модель без интернета, сохрани её.',!saved);
+   });
+ }
+ if(type==='pharm-lungs-unavailable'){
+   showLungsText(reason==='slow'?'Устройство не справляется с 3D. Ниже только текст.':'Браузер не смог открыть 3D. Ниже только текст.',false,true);
+ }
+});
+window.addEventListener('online',()=>{void startLungs3D();});
+function renderLungs(){
+ const panel=document.getElementById('organPanel');
+ if(panel.querySelector('#lungs3DView'))return;
+ panel.innerHTML=`<div class="heart-3d-entry">
+   <div class="heart-3d-actions"><button id="lungs3DSave" type="button" class="scen-btn" hidden>Сохранить лёгкие 3D офлайн</button></div>
+   <p id="lungs3DStatus" role="status">Проверяю доступность 3D лёгких…</p>
+ </div><div id="lungs3DView"></div>
+ <section class="synapse-info heart-3d-text" id="lungs3DText" aria-label="Лёгкие: текстовое описание" hidden>
+   <div class="synapse-info-title">Лёгкие: действие препаратов</div>
+   <div class="heart-3d-actions">${Object.entries(LUNGS_TEXT).map(([id,c])=>`<button class="scen-btn" type="button" data-lung-text="${id}" aria-pressed="false">${c.label}</button>`).join('')}</div>
+   <p><strong data-lung-detail-title></strong></p><p data-lung-detail-mechanism></p><small data-lung-detail-source></small>
+ </section>`;
+ panel.querySelector('#lungs3DSave').addEventListener('click',saveLungs3D);
+ for(const button of panel.querySelectorAll('[data-lung-text]'))button.addEventListener('click',()=>lungTextMode(button.dataset.lungText));
+ lungTextMode('normal');void startLungs3D();
 }
 
 const EYE_MODES={
@@ -2912,12 +3010,18 @@ const HEART_3D_LEGACY='./heart-3d-v1.html';
 const HEART_3D_CACHE='pharmstudy-visuals-v1';
 let heart3DReady=false;
 let heart3DStatus='';
+let heart3DDeviceFallback='';
+let stopHeart3DMonitor;
+function isHeart3DLimitedConnection(){
+  const connection=navigator.connection;
+  return !!connection?.saveData||/^(2g|slow-2g)$/.test(connection?.effectiveType||'');
+}
 function updateHeart3DStatus(status){
   heart3DStatus=status;
   const label=document.getElementById('heart3DStatus');
-  if(label)label.textContent=status;
+  if(label)label.textContent=heart3DDeviceFallback||status;
   const save=document.getElementById('heart3DSave');
-  if(save)save.hidden=heart3DReady;
+  if(save)save.hidden=heart3DReady||!!heart3DDeviceFallback;
 }
 async function checkHeart3DCache(file=HEART_3D_FILE){
   try{
@@ -2929,12 +3033,18 @@ async function checkHeart3DCache(file=HEART_3D_FILE){
 function heart3DPrompt(){
   if(heart3DReady)return '3D сохранено для работы без интернета.';
   if(!navigator.onLine)return '3D ещё не сохранено на этом устройстве. Подключись к интернету и сохрани модель для офлайна.';
-  return '3D не запускается в фоне. Для работы без интернета его нужно один раз сохранить.';
+  if(isHeart3DLimitedConnection())return 'Автозагрузка 3D отключена при экономии трафика или медленном соединении. Модель можно сохранить вручную.';
+  return '3D откроется автоматически. Модель можно сохранить для работы без сети.';
 }
 async function prepareHeart3D(registration,download=false){
   heart3DReady=await checkHeart3DCache();
-  if(heart3DReady){updateHeart3DStatus(heart3DPrompt());return;}
+  if(heart3DReady){
+    updateHeart3DStatus(heart3DPrompt());
+    void startHeart3D();
+    return;
+  }
   if(!download||!navigator.onLine){updateHeart3DStatus(heart3DPrompt());return;}
+  if(heart3DDeviceFallback)return;
   const worker=registration?.active||navigator.serviceWorker?.controller;
   if(!worker){updateHeart3DStatus('Офлайн-кэш ещё не готов. Обнови сайт с интернетом.');return;}
   updateHeart3DStatus('Сохраняю 3D для работы без сети…');
@@ -2946,46 +3056,103 @@ async function prepareHeart3D(registration,download=false){
   });
   heart3DReady=result&&await checkHeart3DCache();
   updateHeart3DStatus(heart3DReady?heart3DPrompt():'3D не удалось сохранить. Открой сайт с интернетом и попробуй снова.');
+  if(heart3DReady)void startHeart3D();
 }
 function queueHeart3DOffline(registration){
-  const run=()=>{
-    const connection=navigator.connection;
-    const lowData=connection?.saveData||/^(2g|slow-2g)$/.test(connection?.effectiveType||'');
-    void prepareHeart3D(registration,!lowData);
-  };
+  const run=()=>void prepareHeart3D(registration,!isHeart3DLimitedConnection());
   if('requestIdleCallback' in window)window.requestIdleCallback(run,{timeout:4500});else setTimeout(run,1800);
 }
 function closeHeart3D(){
+  const stop=stopHeart3DMonitor;
+  stopHeart3DMonitor=undefined;
+  stop?.();
   const target=document.getElementById('heart3DView');
   if(target)target.replaceChildren();
-  const toggle=document.getElementById('heart3DToggle');
-  if(toggle){toggle.textContent='Открыть сердце в 3D';toggle.setAttribute('aria-expanded','false');}
 }
-async function toggleHeart3D(){
+function showHeartText(reason,deviceFallback=false){
+  if(deviceFallback)heart3DDeviceFallback=reason;
+  closeHeart3D();
+  updateHeart3DStatus(reason);
+  const reading=document.getElementById('heart3DText');
+  if(reading)reading.hidden=false;
+}
+function monitorHeart3D(iframe){
+  const frameWindow=iframe.contentWindow;
+  const canvas=iframe.contentDocument?.getElementById('heart-canvas');
+  if(!frameWindow||!canvas)return;
+  let visible=false,last=0,frames=0,slowWindows=0,request=0,stopped=false;
+  const observer=new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting&&entry.intersectionRect.height>=48;
+    last=0;frames=0;slowWindows=0;
+  },{threshold:[0,.02,.075,.15]});
+  observer.observe(iframe);
+  const detached=new MutationObserver(()=>{if(!iframe.isConnected)stop();});
+  detached.observe(screenEl,{childList:true,subtree:true});
+  const onLost=()=>{
+    if(iframe.isConnected)showHeartText('3D стало недоступно в браузере. Ниже текстовое описание.',true);
+  };
+  canvas.addEventListener('webglcontextlost',onLost);
+  const stop=()=>{
+    if(stopped)return;
+    stopped=true;
+    observer.disconnect();
+    detached.disconnect();
+    frameWindow.cancelAnimationFrame(request);
+    canvas.removeEventListener('webglcontextlost',onLost);
+    if(stopHeart3DMonitor===stop)stopHeart3DMonitor=undefined;
+  };
+  stopHeart3DMonitor=stop;
+  function sample(now){
+    if(stopped)return;
+    if(!iframe.isConnected){stop();return;}
+    if(!visible||document.visibilityState!=='visible'){
+      last=0;frames=0;slowWindows=0;
+    }else if(!last){
+      last=now;frames=0;
+    }else{
+      frames++;
+      const elapsed=now-last;
+      if(elapsed>=2500){
+        slowWindows=frames*1000/elapsed<15?slowWindows+1:0;
+        last=now;frames=0;
+        if(slowWindows>=3){
+          showHeartText('На этом устройстве 3D работает слишком медленно. Ниже текстовое описание.',true);
+          return;
+        }
+      }
+    }
+    request=frameWindow.requestAnimationFrame(sample);
+  }
+  request=frameWindow.requestAnimationFrame(sample);
+}
+async function startHeart3D(){
   const target=document.getElementById('heart3DView');
-  if(!target)return;
-  if(target.querySelector('iframe')){closeHeart3D();return;}
-  heart3DReady=await checkHeart3DCache();
-  if(!target.isConnected)return;
-  const legacy=!navigator.onLine&&!heart3DReady&&await checkHeart3DCache(HEART_3D_LEGACY);
-  if(!target.isConnected)return;
-  if(!navigator.onLine&&!heart3DReady&&!legacy){updateHeart3DStatus(heart3DPrompt());return;}
-  if(legacy)updateHeart3DStatus('Доступна предыдущая 3D-модель. Новые сценарии сохранятся при подключении к интернету.');
-  const iframe=document.createElement('iframe');
-  iframe.title='Сердце в 3D: анатомия, сокращения и механизмы препаратов';
-  iframe.src=legacy?HEART_3D_LEGACY:HEART_3D_FILE;
-  iframe.hidden=true;
-  iframe.addEventListener('error',()=>{
-    if(!iframe.isConnected)return;
-    closeHeart3D();updateHeart3DStatus('3D не открылось. Попробуй обновить страницу с интернетом.');
-  },{once:true});
-  target.appendChild(iframe);
-  setTimeout(()=>{
-    if(!iframe.isConnected||iframe.dataset.loaded==='true')return;
-    closeHeart3D();updateHeart3DStatus('3D не открылось. Попробуй обновить страницу с интернетом.');
-  },31000);
-  const toggle=document.getElementById('heart3DToggle');
-  toggle.textContent='Закрыть 3D';toggle.setAttribute('aria-expanded','true');
+  if(!target||target.dataset.starting||target.querySelector('iframe'))return;
+  if(heart3DDeviceFallback){showHeartText(heart3DDeviceFallback);return;}
+  if(!supportsVisualization3D()){showHeartText('Этот браузер не смог запустить 3D. Ниже текстовое описание.',true);return;}
+  target.dataset.starting='true';
+  try{
+    heart3DReady=await checkHeart3DCache();
+    if(!target.isConnected)return;
+    const online=navigator.onLine;
+    const limited=isHeart3DLimitedConnection();
+    const legacy=(!online||limited)&&!heart3DReady&&await checkHeart3DCache(HEART_3D_LEGACY);
+    if(!target.isConnected)return;
+    if(!heart3DReady&&!legacy&&(!online||limited)){showHeartText(heart3DPrompt());return;}
+    updateHeart3DStatus(legacy?'Открываю предыдущую сохранённую 3D-модель.':heart3DReady?heart3DPrompt():'Загружаю 3D сердца…');
+    const iframe=document.createElement('iframe');
+    iframe.title='Сердце в 3D: анатомия, сокращения и механизмы препаратов';
+    iframe.src=legacy?HEART_3D_LEGACY:HEART_3D_FILE;
+    iframe.dataset.legacy=String(legacy);
+    iframe.hidden=true;
+    iframe.addEventListener('error',()=>{
+      if(iframe.isConnected)showHeartText('3D не загрузилось. Ниже текстовое описание.');
+    },{once:true});
+    target.appendChild(iframe);
+    setTimeout(()=>{
+      if(iframe.isConnected&&iframe.dataset.loaded!=='true')showHeartText('3D не загрузилось. Ниже текстовое описание.');
+    },31000);
+  }finally{delete target.dataset.starting;}
 }
 window.addEventListener('message',event=>{
   const active=document.querySelector('#heart3DView iframe');
@@ -2993,18 +3160,24 @@ window.addEventListener('message',event=>{
   if(event.data?.type==='pharm-heart-height'&&Number.isFinite(event.data.height)){
     active.style.height=Math.min(2500,Math.max(300,Math.ceil(event.data.height)))+'px';
   }
-  if(event.data?.type==='pharm-heart-ready'){
+  if(event.data?.type==='pharm-heart-ready'&&active.dataset.loaded!=='true'){
     active.dataset.loaded='true';active.hidden=false;
+    const reading=document.getElementById('heart3DText');
+    if(reading)reading.hidden=true;
+    monitorHeart3D(active);
     void checkHeart3DCache().then(saved=>{
       if(!active.isConnected)return;
       heart3DReady=saved;
       if(saved)updateHeart3DStatus(heart3DPrompt());
+      else if(active.dataset.legacy==='true')updateHeart3DStatus('Открыта предыдущая сохранённая 3D-модель. Обновление можно сохранить с интернетом.');
+      else updateHeart3DStatus('3D открыто. Чтобы смотреть модель без интернета, сохрани её.');
     });
   }
   if(event.data?.type==='pharm-heart-unavailable'){
-    closeHeart3D();updateHeart3DStatus('Этот браузер не смог запустить 3D. Попробуй открыть сайт в другом браузере.');
+    showHeartText('Этот браузер не смог запустить 3D. Ниже текстовое описание.',true);
   }
 });
+window.addEventListener('online',()=>{void startHeart3D();});
 if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',async()=>{
     const registration=await navigator.serviceWorker.getRegistration();
@@ -3014,22 +3187,35 @@ if('serviceWorker' in navigator){
 function heart3DEntry(){
   return `<div class="heart-3d-entry">
     <div class="heart-3d-actions">
-      <button id="heart3DToggle" type="button" class="scen-btn" aria-controls="heart3DView" aria-expanded="false">Открыть сердце в 3D</button>
-      <button id="heart3DSave" type="button" class="scen-btn" ${heart3DReady?'hidden':''}>Сохранить 3D офлайн</button>
+      <button id="heart3DSave" type="button" class="scen-btn" ${heart3DReady||heart3DDeviceFallback?'hidden':''}>Сохранить 3D офлайн</button>
     </div>
-    <p id="heart3DStatus" role="status">${heart3DStatus||heart3DPrompt()}</p>
-  </div><div id="heart3DView"></div>`;
+    <p id="heart3DStatus" role="status">${heart3DDeviceFallback||heart3DStatus||heart3DPrompt()}</p>
+  </div><div id="heart3DView"></div>
+  <section id="heart3DText" class="synapse-info" hidden>
+    <h3 class="synapse-info-title">Сердце: текстовая версия</h3>
+    <div class="synapse-info-desc">
+      <p>Предсердия принимают кровь, желудочки выбрасывают её в лёгочный ствол и аорту. При стимуляции β₁-адренорецепторов сердце обычно сокращается чаще и сильнее.</p>
+      <dl>
+        <dt><strong>Добутамин</strong></dt><dd>Стимулирует преимущественно β₁-рецепторы: через цАМФ и Ca²⁺ усиливает сокращение миокарда.</dd>
+        <dt><strong>Метопролол</strong></dt><dd>Блокирует преимущественно β₁-рецепторы: урежает ритм и ослабляет сокращения по сравнению с β₁-стимуляцией.</dd>
+        <dt><strong>Нитроглицерин</strong></dt><dd>Через NO и цГМФ расслабляет сосуды. Расширение вен уменьшает венозный возврат и нагрузку на сердце.</dd>
+        <dt><strong>Лидокаин</strong></dt><dd>Блокирует Na⁺-каналы и может подавлять эктопические импульсы в желудочковой ткани.</dd>
+      </dl>
+      <p><strong>При инфаркте:</strong> перекрытие коронарной артерии вызывает ишемию. Восстановление кровотока может сохранить часть ещё жизнеспособной ткани, но не восстанавливает погибшие клетки. Нитроглицерин и лидокаин не растворяют тромб.</p>
+      <small>Источники: Харкевич, «Основы фармакологии», с. 18, 104, 112, 117–120, 126; кафедральная методичка «Адреноблокаторы и симпатолитики», с. 7.</small>
+    </div>
+  </section>`;
 }
 
 function renderOrganScene(key,eyeMode='normal'){
   if(key==='lungs'){renderLungs();return;}
   if(key==='heart'){
     document.getElementById('organPanel').innerHTML=heart3DEntry();
-    document.getElementById('heart3DToggle').onclick=toggleHeart3D;
     document.getElementById('heart3DSave').onclick=async()=>{
       const reg=await navigator.serviceWorker?.getRegistration();
       void prepareHeart3D(reg,true);
     };
+    void startHeart3D();
     return;
   }
   const eye=key==='eye'?EYE_MODES[eyeMode]:null;
@@ -3072,6 +3258,7 @@ function switchSynapseTab(tab){
   if(!chol||!adr)return;
   const organ=document.getElementById('organPanel');
   if(tab!=='heart')closeHeart3D();
+  if(tab!=='lungs')closeLungs3D();
   organ.hidden=!Object.hasOwn(ORGAN_SCENES,tab);
   if(!organ.hidden)renderOrganScene(tab);
   chol.style.display=tab==='cholinergic'?'':'none'; adr.style.display=tab==='adrenergic'?'':'none';
