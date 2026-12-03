@@ -539,6 +539,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 #kidney3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
 #kidney3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
 #kidney3DAlt{margin:8px 0 0}.kidney-alt h3{margin:0 0 5px}
+#liver3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
+#liver3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
+#liver3DAlt{margin:8px 0 0}.liver-alt h3{margin:0 0 5px}
 #eye3DEmbedded[hidden],#muscleClassic[hidden]{display:none}
 .adr-view-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 11px}
 .adr-view-tabs .scen-btn{width:auto;flex:0 1 auto;padding:9px 13px}
@@ -2990,6 +2993,7 @@ const EYE_MODES={
 const ORGAN_SCENES={
   lungs:{name:"Лёгкие"},
   kidney:{name:'Почки'},
+  liver:{name:'Печень'},
   eye:{
     name:'Глаз', organ:`
       <defs>
@@ -3277,7 +3281,24 @@ function openKidney3D(){
   switchSynapseTab('kidney');
   requestAnimationFrame(()=>document.querySelector('[data-synapse-tab="kidney"]')?.scrollIntoView({block:'start'}));
 }
+function openLiver3D(){
+  if(state.screen!=='synapse')setScreen('synapse');
+  switchSynapseTab('liver');
+  requestAnimationFrame(()=>document.querySelector('[data-synapse-tab="liver"]')?.scrollIntoView({block:'start'}));
+}
 function renderOrganScene(key,eyeMode='normal'){
+  if(key==='liver'){
+    document.getElementById('organPanel').innerHTML=`<section aria-label="Печень и желчные пути">
+      <p id="liver3DStatus" role="status">Готовлю 3D-модель печени…</p>
+      <div id="liver3DView"></div>
+      <div hidden id="liver3DAlt" class="synapse-info liver-alt">
+      <h3>Кровь к центру дольки, желчь к периферии</h3>
+      <p>В дольку кровь поступает из ветвей воротной вены и печёночной артерии. Она течёт по синусоидам к центральной вене. Желчь от гепатоцитов движется по отдельным канальцам к протокам на периферии.</p>
+      <p>Фламин усиливает желчеобразование; гимекромон также расслабляет гладкую мускулатуру желчных путей и сфинктер Одди. Адеметионин связан с синтезом мембранных фосфолипидов. Урсодезоксихолевая кислота меняет состав желчи; это не устранение острой закупорки протока.</p></div>
+    </section>`;
+    void startLiver3D();
+    return;
+  }
   if(key==='kidney'){
     document.getElementById('organPanel').innerHTML=`<section aria-label="Почки и нефрон">
       <p id="kidney3DStatus" role="status">Готовлю 3D-модель почки…</p>
@@ -3626,6 +3647,80 @@ window.addEventListener('message',e=>{
      }
      if(!frame.isConnected)return;
      kidney3DLabel(state==='text'?'3D недоступно: показано текстовое объяснение.':saved?'3D-модель сохранена для офлайн-работы.':'3D-модель открыта. На этом устройстве офлайн-кэш пока не подтверждён.');
+   })();
+ }
+});
+const LIVER_3D_FILE='./liver-3d-v1.html',LIVER_3D_CACHE='pharmstudy-liver-v1';
+async function liver3DSaved(){
+ try{return !!(await (await caches.open(LIVER_3D_CACHE)).match(new URL(LIVER_3D_FILE,document.baseURI).href))?.ok;}catch{return false;}
+}
+function liver3DLabel(text){const label=document.getElementById('liver3DStatus');if(label)label.textContent=text;}
+function liverAlt(msg){
+ liver3DLabel(msg);
+ const alt=document.getElementById('liver3DAlt');if(alt)alt.hidden=false;
+}
+async function startLiver3D(){
+ const host=document.getElementById('liver3DView');
+ if(!host)return;
+ if(host.querySelector('iframe')||host.dataset.loading)return;
+ const attempt={};host.liverAttempt=attempt;host.dataset.loading='true';
+ const current=()=>host.isConnected&&host.liverAttempt===attempt;
+ try{
+   const saved=await liver3DSaved();if(!current())return;
+   if(!saved&&!navigator.onLine){liverAlt('3D ещё не сохранено на этом устройстве. После первого открытия с интернетом оно будет доступно офлайн.');return;}
+   if(!saved&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
+     let timeout;const sw=navigator.serviceWorker;
+     await new Promise(resolve=>{
+       const ready=()=>{clearTimeout(timeout);sw.removeEventListener('controllerchange',ready);resolve();};
+       sw.addEventListener('controllerchange',ready);timeout=setTimeout(ready,2600);if(sw.controller)ready();
+     });
+   }
+   if(!current())return;
+   liver3DLabel(saved?'Открываю сохранённую 3D-модель…':'Загружаю 3D-модель для работы без интернета…');
+   const frame=document.createElement('iframe');frame.title='Печень: интерактивный разрез и долька';
+   // If the previous worker is still active, it cannot route this new file
+   // even though it has already been saved. The bundle is self-contained.
+   let offlineUrl='';
+   if(saved&&!navigator.onLine){
+     try{
+       const cached=await (await caches.open(LIVER_3D_CACHE)).match(new URL(LIVER_3D_FILE,document.baseURI).href);
+       if(cached?.ok)offlineUrl=URL.createObjectURL(await cached.blob());
+     }catch{}
+     if(!current()){if(offlineUrl)URL.revokeObjectURL(offlineUrl);return;}
+   }
+   frame.src=offlineUrl||LIVER_3D_FILE;
+   if(offlineUrl)frame.addEventListener('load',()=>URL.revokeObjectURL(offlineUrl),{once:true});
+   const fail=()=>{
+     if(!frame.isConnected||frame.dataset.ready)return;
+     host.replaceChildren();liverAlt('Не удалось открыть 3D-модель. Сведения доступны ниже. Для повтора выбери «Печень» ещё раз.');
+   };
+   const timeout=setTimeout(fail,31000);frame.liverLoaded=()=>clearTimeout(timeout);
+   frame.addEventListener('error',fail,{once:true});host.append(frame);
+ }finally{if(host.liverAttempt===attempt)delete host.dataset.loading;}
+}
+window.addEventListener('message',e=>{
+ const frame=document.querySelector('#liver3DView iframe');
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
+ const {type,height,state}=e.data||{};
+ if(type==='pharm-liver-height'&&Number.isFinite(height))frame.style.height=Math.max(150,Math.min(3600,height))+'px';
+ if(type==='pharm-liver-state'&&(state==='3d'||state==='text')){
+   frame.dataset.ready=state;frame.liverLoaded?.();
+   void (async()=>{
+     let saved=await liver3DSaved();
+     if(!saved&&navigator.onLine&&frame.isConnected){
+       // A previous site worker can still control the first opened page after update.
+       // In that case explicitly retain the complete bundle after successful start.
+       try{
+         const url=new URL(LIVER_3D_FILE,document.baseURI).href;
+         const response=await fetch(url,{signal:AbortSignal.timeout(12000)});
+         if(response.ok&&response.headers.get('content-type')?.includes('text/html')){
+           await (await caches.open(LIVER_3D_CACHE)).put(url,response);
+         }
+         saved=await liver3DSaved();
+       }catch{}
+     }
+     if(!frame.isConnected)return;
+     liver3DLabel(state==='text'?'3D недоступно: показано текстовое объяснение.':saved?'3D-модель сохранена для офлайн-работы.':'3D-модель открыта. На этом устройстве офлайн-кэш пока не подтверждён.');
    })();
  }
 });
@@ -5258,6 +5353,7 @@ function bootPharmStudy(){
     else if(new URLSearchParams(location.search).get('muscle')==='3d')openMuscle3D();
     else if(new URLSearchParams(location.search).get('eye')==='3d')openEye3D();
     else if(new URLSearchParams(location.search).get('kidney')==='3d')openKidney3D();
+    else if(new URLSearchParams(location.search).get('liver')==='3d')openLiver3D();
     else setScreen('dashboard');
     if(!screenEl.children.length)throw new Error('Главная страница не отрисовала содержимое');
   }catch(err){
