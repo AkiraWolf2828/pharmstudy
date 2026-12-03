@@ -2066,26 +2066,64 @@ function loadProgress(){
   }catch{return{}}
 }
 function saveProgress(){localStorage.setItem('pharm_progress',JSON.stringify(state.progress))}
-// Календарные дни активности сохраняются локально; старые даты без журнала не выдумываем.
+// A visit is one local calendar day. Keep it independent of saved test answers.
+const VISIT_DAY_PREFIX='pharm_visit_day_v1:';
+const memoryVisitDays=new Set();
+let visitMidnightTimer;
 function pharmLocalDay(date=new Date()){
   const year=date.getFullYear(),month=String(date.getMonth()+1).padStart(2,'0'),day=String(date.getDate()).padStart(2,'0');
   return year+'-'+month+'-'+day;
 }
-function markStudyActivity(){
-  const today=pharmLocalDay();
-  if(!Array.isArray(state.progress._activityDays))state.progress._activityDays=[];
-  if(!state.progress._activityDays.includes(today))state.progress._activityDays.push(today);
-  if(state.progress._activityDays.length>1500)state.progress._activityDays=state.progress._activityDays.slice(-1500);
+function storeVisitDay(day){
+  try{
+    const key=VISIT_DAY_PREFIX+day;
+    if(localStorage.getItem(key)!=='1')localStorage.setItem(key,'1');
+  }catch{memoryVisitDays.add(day)}
+}
+function markVisitDay(){
+  if(document.visibilityState==='visible')storeVisitDay(pharmLocalDay());
+}
+function migrateStudyDays(){
+  const old=state.progress._activityDays;
+  if(Array.isArray(old))for(const day of old){
+    if(typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day))storeVisitDay(day);
+  }
+}
+function hasVisitDay(day){
+  if(memoryVisitDays.has(day))return true;
+  try{return localStorage.getItem(VISIT_DAY_PREFIX+day)==='1'}catch{return false}
+}
+function clearVisitDays(){
+  memoryVisitDays.clear();
+  try{
+    for(let i=localStorage.length-1;i>=0;i--){
+      const key=localStorage.key(i);
+      if(key?.startsWith(VISIT_DAY_PREFIX))localStorage.removeItem(key);
+    }
+  }catch{}
 }
 function countStudyStreak(progress=state.progress,now=new Date()){
   const dates=new Set(Array.isArray(progress?._activityDays)?progress._activityDays:[]);
-  if(!dates.size)return 0;
-  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  let cursor=new Date(today);
-  if(!dates.has(pharmLocalDay(cursor)))cursor.setDate(cursor.getDate()-1);
+  const hasDay=progress===state.progress?hasVisitDay:day=>dates.has(day);
+  const cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(!hasDay(pharmLocalDay(cursor)))cursor.setDate(cursor.getDate()-1);
   let count=0;
-  while(dates.has(pharmLocalDay(cursor))&&count<1500){count++;cursor.setDate(cursor.getDate()-1);}
+  while(hasDay(pharmLocalDay(cursor))&&count<1500){count++;cursor.setDate(cursor.getDate()-1);}
   return count;
+}
+function updateDashboardStreak(){
+  if(state.screen!=='dashboard')return;
+  const value=screenEl.querySelector('[data-visit-streak]');
+  if(value)value.textContent=countStudyStreak();
+}
+function refreshVisitDay(){
+  if(document.visibilityState!=='visible')return;
+  markVisitDay();
+  updateDashboardStreak();
+  clearTimeout(visitMidnightTimer);
+  const next=new Date();
+  next.setHours(24,0,0,0);
+  visitMidnightTimer=setTimeout(refreshVisitDay,Math.max(1,next-Date.now()));
 }
 function getStats(progress=state.progress){
   let answered=0,correct=0;
@@ -2222,7 +2260,7 @@ function renderDashboardProgress(progress,interactive=true){
       <div class="stat-card"><div class="stat-icon mint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div><div class="stat-label">Пройдено</div><div class="stat-value">${s.answered}</div><div class="stat-sub">вопросов</div></div>
       <div class="stat-card"><div class="stat-icon lavender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-label">Точность</div><div class="stat-value">${s.accuracy}%</div><div class="stat-sub">правильных</div></div>
       
-      <div class="stat-card"><div class="stat-icon warm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div><div class="stat-label">Дней подряд</div><div class="stat-value">${s.streak}</div><div class="stat-sub">${s.streak===1?'день активности':'дней активности'}</div></div>
+      <div class="stat-card"><div class="stat-icon warm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div><div class="stat-label">Дней подряд</div><div class="stat-value" ${interactive?'data-visit-streak':''}>${s.streak}</div><div class="stat-sub">${interactive?'по дням посещения':'по дням активности'}</div></div>
     </div>
     <div class="panel dashboard-progress-panel"><div class="panel-head"><h3>Прогресс по темам</h3><span class="badge">${topics.length} активных тем</span></div>
       ${topics.length?(()=>{
@@ -2389,7 +2427,7 @@ function flipFlashcard(){
 function voteFlashcard(right){
  const d=flashState.deck;if(!d||!flashState.flipped||d.index>=d.cards.length)return;
  if(right)d.right++;else d.wrong.push(d.cards[d.index]);
- markStudyActivity();saveProgress();
+ saveProgress();
  d.index++;flashState.flipped=false;renderFlashcards();
 }
 function exitFlashcards(){flashState.deck=null;renderFlashSetup();}
@@ -2627,7 +2665,7 @@ function confirmAnswerQuestion(){
   s.answers.push({id:q.id,correct:isCorrect,section:q.section,choice:i});
   if(!state.progress[q.id])state.progress[q.id]={correct:0,wrong:0};
   if(isCorrect)state.progress[q.id].correct++;else state.progress[q.id].wrong++;
-  markStudyActivity();saveProgress();renderQuestion();
+  saveProgress();renderQuestion();
 }
 function nextQuestion(){goToNextUnanswered()}
 function renderReport(){
@@ -2642,7 +2680,6 @@ function renderReport(){
   if(!s.reportCounted){
     s.reportCounted=true;
     state.progress._sessions=(Number(state.progress._sessions)||0)+1;
-    if(s.answers.length)markStudyActivity();
     saveProgress();
   }
   const exam=s.mode==='exam';
@@ -2732,7 +2769,7 @@ function checkClassifyAnswer(){
   if(!state.progress._topicClassify[g.section])state.progress._topicClassify[g.section]={correct:0,total:0};
   state.progress._topicClassify[g.section].correct+=res.correct;
   state.progress._topicClassify[g.section].total+=res.total;
-  markStudyActivity();saveProgress();
+  saveProgress();
   const status=res.correct===res.total?'good':res.correct===0?'bad':'partial';
   const headerText=status==='good'?'✓ Всё верно':status==='partial'?`~ Частично: ${res.correct} из ${res.total}`:'✗ Ничего не угадано';
   const headerClass=status==='good'?'good':status==='bad'?'bad':'neutral';
@@ -2767,7 +2804,6 @@ function renderClassifyReport(){
   if(!s.reportCounted){
     s.reportCounted=true;
     state.progress._classifyTests=(Number(state.progress._classifyTests)||0)+1;
-    markStudyActivity();
     saveProgress();
   }
   screenEl.innerHTML=`
@@ -4309,7 +4345,7 @@ function renderCasePicker(){
         ${cases.map(c=>`<div class="case-pick-item" onclick="startCase('${c.id}')"><div class="case-pick-icon">▶</div><div class="case-pick-info"><div class="case-pick-title">${c.title}</div><div class="case-pick-sub">${c.section}</div></div></div>`).join('')}
       </div>
     </div>`;
-}function startCase(id){state.caseState={caseId:id,nodeId:CASES[id].start};if(!state.progress._topicActivity)state.progress._topicActivity={};state.progress._topicActivity[CASES[id].section]=true;markStudyActivity();saveProgress();renderCaseNode();addControlCaseBackButton()}
+}function startCase(id){state.caseState={caseId:id,nodeId:CASES[id].start};if(!state.progress._topicActivity)state.progress._topicActivity={};state.progress._topicActivity[CASES[id].section]=true;saveProgress();renderCaseNode();addControlCaseBackButton()}
 function renderCaseNode(){
   const cs=state.caseState;
   const C=CASES[cs.caseId];
@@ -5299,7 +5335,7 @@ function renderSettings(){
     </div>
     </div>`;
 }
-function resetProgress(){if(confirm('Сбросить весь прогресс?')){state.progress={};saveProgress();setScreen('dashboard')}}
+function resetProgress(){if(confirm('Сбросить весь прогресс?')){state.progress={};clearVisitDays();saveProgress();markVisitDay();setScreen('dashboard')}}
 
 function getPalette(){
   try{
@@ -5338,6 +5374,14 @@ function setPalette(v){localStorage.setItem('pharm_palette',v);applyTheme();if(s
 document.getElementById('nav').addEventListener('click',e=>{const btn=e.target.closest('.nav-btn');if(btn)setScreen(btn.dataset.screen)});
 try{applyTheme()}catch(err){console.error('PharmStudy: не удалось применить тему оформления',err)}
 function bootPharmStudy(){
+  migrateStudyDays();
+  refreshVisitDay();
+  document.addEventListener('visibilitychange',refreshVisitDay);
+  window.addEventListener('pageshow',refreshVisitDay);
+  window.addEventListener('focus',refreshVisitDay);
+  window.addEventListener('storage',e=>{
+    if(e.key?.startsWith(VISIT_DAY_PREFIX))updateDashboardStreak();
+  });
   if(accountsEnabled)accountRequest('account').then(account=>{applyAccount(account);if(state.screen==='settings')setScreen('settings');}).catch(()=>{});
   try{
     const synapseLink=new URLSearchParams(location.search).get('synapse');
