@@ -536,6 +536,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 .eye-view-tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 #eye3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
 #eye3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
+#kidney3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
+#kidney3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
+#kidney3DAlt{margin:8px 0 0}.kidney-alt h3{margin:0 0 5px}
 #eye3DEmbedded[hidden],#muscleClassic[hidden]{display:none}
 .adr-view-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 11px}
 .adr-view-tabs .scen-btn{width:auto;flex:0 1 auto;padding:9px 13px}
@@ -2986,6 +2989,7 @@ const EYE_MODES={
 
 const ORGAN_SCENES={
   lungs:{name:"Лёгкие"},
+  kidney:{name:'Почки'},
   eye:{
     name:'Глаз', organ:`
       <defs>
@@ -3268,7 +3272,24 @@ function openEye3D(){
   void switchEyeView('3d');
   requestAnimationFrame(()=>document.querySelector('.eye-view-tabs')?.scrollIntoView({block:'start'}));
 }
+function openKidney3D(){
+  if(state.screen!=='synapse')setScreen('synapse');
+  switchSynapseTab('kidney');
+  requestAnimationFrame(()=>document.querySelector('[data-synapse-tab="kidney"]')?.scrollIntoView({block:'start'}));
+}
 function renderOrganScene(key,eyeMode='normal'){
+  if(key==='kidney'){
+    document.getElementById('organPanel').innerHTML=`<section aria-label="Почки и нефрон">
+      <p id="kidney3DStatus" role="status">Готовлю 3D-модель почки…</p>
+      <div id="kidney3DView"></div>
+      <div hidden id="kidney3DAlt" class="synapse-info kidney-alt">
+      <h3>От клубочка до мочеточника</h3>
+      <p>Клубочек фильтрует жидкость в капсулу Боумена. Она проходит проксимальный каналец, петлю Генле, дистальный каналец и попадает в собирательную трубочку. Моча идёт из сосочка в чашечки, лоханку и мочеточник.</p>
+      <p>Проксимальный каналец: ацетазоламид тормозит карбоангидразу, а маннитол удерживает воду также в нисходящем отделе. Толстый восходящий отдел: фуросемид блокирует NKCC2. Ранний дистальный каналец: гидрохлоротиазид блокирует NCC. Альдостерончувствительный дистальный отдел: спиронолактон блокирует минералокортикоидные рецепторы.</p></div>
+    </section>`;
+    void startKidney3D();
+    return;
+  }
   if(key==='lungs'){renderLungs();return;}
   if(key==='heart'){
     document.getElementById('organPanel').innerHTML=heart3DEntry();
@@ -3531,6 +3552,80 @@ window.addEventListener('message',e=>{
      }
      if(!frame.isConnected)return;
      eye3DLabel(state==='text'?'3D недоступно: показано текстовое объяснение. Схема 2D сохранена в соседней вкладке.':saved?'3D-модель сохранена для офлайн-работы.':'3D-модель открыта. На этом устройстве офлайн-кэш пока не подтверждён.');
+   })();
+ }
+});
+const KIDNEY_3D_FILE='./kidney-3d-v1.html',KIDNEY_3D_CACHE='pharmstudy-kidney-v1';
+async function kidney3DSaved(){
+ try{return !!(await (await caches.open(KIDNEY_3D_CACHE)).match(new URL(KIDNEY_3D_FILE,document.baseURI).href))?.ok;}catch{return false;}
+}
+function kidney3DLabel(text){const label=document.getElementById('kidney3DStatus');if(label)label.textContent=text;}
+function kidneyAlt(msg){
+ kidney3DLabel(msg);
+ const alt=document.getElementById('kidney3DAlt');if(alt)alt.hidden=false;
+}
+async function startKidney3D(){
+ const host=document.getElementById('kidney3DView');
+ if(!host)return;
+ if(host.querySelector('iframe')||host.dataset.loading)return;
+ const attempt={};host.kidneyAttempt=attempt;host.dataset.loading='true';
+ const current=()=>host.isConnected&&host.kidneyAttempt===attempt;
+ try{
+   const saved=await kidney3DSaved();if(!current())return;
+   if(!saved&&!navigator.onLine){kidneyAlt('3D ещё не сохранено на этом устройстве. После первого открытия с интернетом оно будет доступно офлайн.');return;}
+   if(!saved&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
+     let timeout;const sw=navigator.serviceWorker;
+     await new Promise(resolve=>{
+       const ready=()=>{clearTimeout(timeout);sw.removeEventListener('controllerchange',ready);resolve();};
+       sw.addEventListener('controllerchange',ready);timeout=setTimeout(ready,2600);if(sw.controller)ready();
+     });
+   }
+   if(!current())return;
+   kidney3DLabel(saved?'Открываю сохранённую 3D-модель…':'Загружаю 3D-модель для работы без интернета…');
+   const frame=document.createElement('iframe');frame.title='Почки: интерактивный разрез и нефрон';
+   // If the previous worker is still active, it cannot route this new file
+   // even though it has already been saved. The bundle is self-contained.
+   let offlineUrl='';
+   if(saved&&!navigator.onLine){
+     try{
+       const cached=await (await caches.open(KIDNEY_3D_CACHE)).match(new URL(KIDNEY_3D_FILE,document.baseURI).href);
+       if(cached?.ok)offlineUrl=URL.createObjectURL(await cached.blob());
+     }catch{}
+     if(!current()){if(offlineUrl)URL.revokeObjectURL(offlineUrl);return;}
+   }
+   frame.src=offlineUrl||KIDNEY_3D_FILE;
+   if(offlineUrl)frame.addEventListener('load',()=>URL.revokeObjectURL(offlineUrl),{once:true});
+   const fail=()=>{
+     if(!frame.isConnected||frame.dataset.ready)return;
+     host.replaceChildren();kidneyAlt('Не удалось открыть 3D-модель. Сведения доступны ниже. Для повтора выбери «Почки» ещё раз.');
+   };
+   const timeout=setTimeout(fail,31000);frame.kidneyLoaded=()=>clearTimeout(timeout);
+   frame.addEventListener('error',fail,{once:true});host.append(frame);
+ }finally{if(host.kidneyAttempt===attempt)delete host.dataset.loading;}
+}
+window.addEventListener('message',e=>{
+ const frame=document.querySelector('#kidney3DView iframe');
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
+ const {type,height,state}=e.data||{};
+ if(type==='pharm-kidney-height'&&Number.isFinite(height))frame.style.height=Math.max(150,Math.min(3600,height))+'px';
+ if(type==='pharm-kidney-state'&&(state==='3d'||state==='text')){
+   frame.dataset.ready=state;frame.kidneyLoaded?.();
+   void (async()=>{
+     let saved=await kidney3DSaved();
+     if(!saved&&navigator.onLine&&frame.isConnected){
+       // A previous site worker can still control the first opened page after update.
+       // In that case explicitly retain the complete bundle after successful start.
+       try{
+         const url=new URL(KIDNEY_3D_FILE,document.baseURI).href;
+         const response=await fetch(url,{signal:AbortSignal.timeout(12000)});
+         if(response.ok&&response.headers.get('content-type')?.includes('text/html')){
+           await (await caches.open(KIDNEY_3D_CACHE)).put(url,response);
+         }
+         saved=await kidney3DSaved();
+       }catch{}
+     }
+     if(!frame.isConnected)return;
+     kidney3DLabel(state==='text'?'3D недоступно: показано текстовое объяснение.':saved?'3D-модель сохранена для офлайн-работы.':'3D-модель открыта. На этом устройстве офлайн-кэш пока не подтверждён.');
    })();
  }
 });
@@ -5162,6 +5257,7 @@ function bootPharmStudy(){
     if(synapseLink==='cholinergic'||synapseLink==='adrenergic')openSynapse3D(synapseLink);
     else if(new URLSearchParams(location.search).get('muscle')==='3d')openMuscle3D();
     else if(new URLSearchParams(location.search).get('eye')==='3d')openEye3D();
+    else if(new URLSearchParams(location.search).get('kidney')==='3d')openKidney3D();
     else setScreen('dashboard');
     if(!screenEl.children.length)throw new Error('Главная страница не отрисовала содержимое');
   }catch(err){
