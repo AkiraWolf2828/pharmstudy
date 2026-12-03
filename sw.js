@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v21';
+const CACHE = 'pharmstudy-offline-v22';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const CHOL_CACHE='pharmstudy-cholinergic-v1';
@@ -112,7 +112,10 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const response = await fetch(event.request, {cache: 'no-cache', signal: AbortSignal.timeout(3500)});
+      // On a slow mobile connection the body of the main page can need more
+      // than 3.5s, even after the server already returned valid headers.
+      const timeout=asset===home&&event.request.mode==='navigate'?15000:3500;
+      const response = await fetch(event.request, {cache: 'no-cache', signal: AbortSignal.timeout(timeout)});
       if(response.ok){
         await cache.put(asset, response.clone());
         return response;

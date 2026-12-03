@@ -611,6 +611,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 .case-setup .case-picker-list{padding-right:6px}
 .case-setup .case-pick-item:last-child{margin-bottom:0}
 .synapse-tabbar{padding:8px 0 10px}
+.synapse-mobile-3d{display:none}
+@media(max-width:768px){
+  .synapse-mobile-3d{display:block;margin:0 0 8px;padding:9px 10px;border:1px solid var(--border);border-radius:13px;background:var(--card)}
+  .synapse-mobile-3d h2{color:var(--text);font-size:13px;margin:0 0 7px}
+  .synapse-mobile-3d div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .synapse-mobile-3d .scen-btn{min-height:44px;margin:0;padding:7px 4px;line-height:1.2;font-size:12px;overflow-wrap:anywhere}
+  .synapse-mobile-3d .scen-btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chol-view-tabs .scen-btn,.adr-view-tabs .scen-btn{min-height:44px}
+}
 .classify-tabs{position:sticky;top:0;z-index:15;padding:8px 0;background:var(--card)}
 
 /* Mobile: keep the app header above the independently scrolling screen and leave room for bottom navigation. */
@@ -2136,7 +2145,7 @@ function setScreen(name){
   if(name==='dashboard'){titleEl.textContent='Главная';screenEl.innerHTML=renderDashboard()}
   else if(name==='session'){titleEl.textContent='Тестирование';state.sessionStage='topics';renderSessionSetup()}
   else if(name==='classify'){titleEl.textContent='Классификация';if(state.classifyMode==='library')renderClassifyLibrary();else if(state.classifyMode==='distribute')renderDistributeSetup();else if(state.classifyMode==='flashcards')renderFlashcards();else renderClassifySetup()}
-  else if(name==='synapse'){titleEl.textContent='Визуализация';renderSynapse()}
+  else if(name==='synapse'){titleEl.textContent='Визуализация';renderSynapse();screenEl.scrollTop=0}
   else if(name==='case'){titleEl.textContent='Кейсы';renderCasePicker()}
   else if(name==='control'){titleEl.textContent='Контроль';controlView='list';screenEl.innerHTML=renderControl();}
   else if(name==='reference'){titleEl.textContent='Справочник';screenEl.innerHTML=renderReference()}
@@ -3291,6 +3300,7 @@ async function switchCholView(next){
  if(!classic||!model||!host)return;
  const use3D=next==='3d';
  model.hidden=!use3D;classic.hidden=use3D;
+ syncSynapse3DShortcuts();
  for(const b of document.querySelectorAll('[data-chol-view]'))b.setAttribute('aria-pressed',String(b.dataset.cholView===next));
  if(!use3D){host.replaceChildren();delete host.dataset.loading;return;}
  if(host.querySelector('iframe')||host.dataset.loading)return;
@@ -3354,6 +3364,7 @@ async function switchAdrView(next){
  if(!classic||!model||!host)return;
  const use3D=next==='3d';
  model.hidden=!use3D;classic.hidden=use3D;
+ syncSynapse3DShortcuts();
  for(const b of document.querySelectorAll('[data-adr-view]'))b.setAttribute('aria-pressed',String(b.dataset.adrView===next));
  if(!use3D){host.replaceChildren();delete host.dataset.loading;if(document.getElementById('adrenergicPanel').style.display!=='none'&&!classic.hasAttribute('src'))classic.src=classic.dataset.src;return;}
  classic.removeAttribute('src');
@@ -3423,9 +3434,32 @@ function switchSynapseTab(tab){
     if(tab==='adrenergic'&&document.getElementById('adr3DEmbedded').hidden&&!frame.hasAttribute('src'))frame.src=frame.dataset.src;
     if(tab!=='adrenergic'){void switchAdrView('2d');frame.removeAttribute('src');}
   }
+  syncSynapse3DShortcuts();
+}
+function syncSynapse3DShortcuts(){
+  for(const button of document.querySelectorAll('[data-synapse-3d-shortcut]')){
+    const key=button.dataset.synapse3dShortcut;
+    const panel=document.getElementById(key==='cholinergic'?'cholinergicPanel':'adrenergicPanel');
+    const active=document.getElementById(key==='cholinergic'?'chol3DEmbedded':'adr3DEmbedded');
+    button.setAttribute('aria-pressed',String(!!panel&&panel.style.display!=='none'&&!!active&&!active.hidden));
+  }
+}
+function openSynapse3D(tab){
+  if(tab!=='cholinergic'&&tab!=='adrenergic')return;
+  if(state.screen!=='synapse')setScreen('synapse');
+  switchSynapseTab(tab);
+  if(tab==='cholinergic')void switchCholView('3d');else void switchAdrView('3d');
+  // The direct shortcut opens the selected model, rather than leaving the
+  // reader at an unrelated scroll position in the previous panel.
+  const key=tab==='cholinergic'?'chol3DEmbedded':'adr3DEmbedded';
+  document.getElementById(key)?.scrollIntoView({block:'start'});
 }
 function renderSynapse(){
   screenEl.innerHTML=`
+    <section class="synapse-mobile-3d" aria-label="Быстрый доступ к объёмным синапсам"><h2>Синапсы в 3D</h2><div>
+      <button class="scen-btn" type="button" aria-pressed="false" data-synapse-3d-shortcut="cholinergic" onclick="openSynapse3D('cholinergic')">Холинергический 3D</button>
+      <button class="scen-btn" type="button" aria-pressed="false" data-synapse-3d-shortcut="adrenergic" onclick="openSynapse3D('adrenergic')">Адренергический 3D</button>
+    </div></section>
     <div class="synapse-tabbar" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px">
       <button data-synapse-tab="cholinergic" onclick="switchSynapseTab('cholinergic')" style="padding:11px 16px;border:1px solid var(--accent);border-radius:13px;background:var(--accent);color:#fff;font:600 13px inherit;cursor:pointer">Холинергический синапс</button>
       <button data-synapse-tab="adrenergic" onclick="switchSynapseTab('adrenergic')" style="padding:11px 16px;border:1px solid var(--border);border-radius:13px;background:var(--card);color:var(--text);font:600 13px inherit;cursor:pointer">Адренергический синапс</button>
@@ -4811,7 +4845,7 @@ async function prepareOffline(){
     return;
   }
   try{
-    await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
     const registration=await Promise.race([
       navigator.serviceWorker.ready,
       new Promise((_,reject)=>setTimeout(()=>reject(new Error('Офлайн-кэш не готов')),15000))
@@ -4942,7 +4976,9 @@ try{applyTheme()}catch(err){console.error('PharmStudy: не удалось пр�
 function bootPharmStudy(){
   if(accountsEnabled)accountRequest('account').then(account=>{applyAccount(account);if(state.screen==='settings')setScreen('settings');}).catch(()=>{});
   try{
-    setScreen('dashboard');
+    const synapseLink=new URLSearchParams(location.search).get('synapse');
+    if(synapseLink==='cholinergic'||synapseLink==='adrenergic')openSynapse3D(synapseLink);
+    else setScreen('dashboard');
     if(!screenEl.children.length)throw new Error('Главная страница не отрисовала содержимое');
   }catch(err){
     console.error('PharmStudy: ошибка начальной отрисовки',err);
