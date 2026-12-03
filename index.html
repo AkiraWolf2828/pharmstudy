@@ -1092,7 +1092,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
  .control-classification-actions{display:grid;grid-template-columns:minmax(0,1fr)}
  .control-classification-actions button{width:100%;min-height:48px}
 }
-/* Итог 1: сборка рисунка холинергического синапса */
+/* Итог 2: сборка рисунка холинергического синапса */
 .control-synapse-intro{margin:10px 0 14px;color:var(--text-muted);font-size:12px;line-height:1.55}
 .control-synapse-canvas{position:relative;width:100%;max-width:760px;margin:14px auto 12px;aspect-ratio:760/430;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--card-2)}
 .control-synapse-canvas svg{display:block;width:100%;height:100%}
@@ -4830,11 +4830,11 @@ function renderControlFinalAttempt(){
   return;
  }
  const a=controlFinalAttempt,stages=controlFinalStages(),done=stages.filter(x=>x.done).length;
- root.innerHTML='<h3>Контрольная работа · Итог 1</h3><p>Выполнено '+done+' из 4 оцениваемых заданий. '+(a.finished?'Работа завершена.':'Две оценки появятся после завершения всех заданий.')+'</p>'+
+ root.innerHTML='<h3>Контрольная работа · Итог 2</h3><p>Выполнено '+done+' из 4 оцениваемых заданий. '+(a.finished?'Работа завершена.':'Две оценки появятся после завершения всех заданий.')+'</p>'+
  '<div class="control-classification-track"><span style="width:'+(done/4*100)+'%"></span></div>'+
  '<div class="control-variants">'+stages.map((s,i)=>'<div class="control-variant"><strong>'+(i+1)+'. '+s.label+'</strong><p>'+(s.done?'✓ Ответ сдан':'Ожидает выполнения')+'</p></div>').join('')+'</div>'+
  (a.finished?controlFinalReportHtml():
- done===4?'<div class="control-classification-actions"><button class="control-action-btn" data-control-action="finish-final-attempt">Завершить Итог 1 и получить результат</button></div>':
+ done===4?'<div class="control-classification-actions"><button class="control-action-btn" data-control-action="finish-final-attempt">Завершить Итог 2 и получить результат</button></div>':
  '<p>После выполнения каждого задания вернись к списку этапов. Не завершённые этапы остаются доступны.</p>')+
  (a.finished?'<div class="control-classification-actions"><button class="control-action-btn" data-control-action="restart-final-attempt">Новая контрольная работа</button></div>':'');
 }
@@ -4861,7 +4861,7 @@ function controlFinalReportHtml(){
  const possible=secondary.reduce((n,s)=>n+(s.result?.possible||0),0);
  const pct=possible?Math.round(earned/possible*100):0;
  const secondaryGrade=controlGradeFromRatio(earned,possible);
- return '<section class="control-classification-report"><h3>Итоговая ведомость · Итог 1</h3>'+
+ return '<section class="control-classification-report"><h3>Итоговая ведомость · Итог 2</h3>'+
  '<div class="control-variants">'+
  '<article class="control-variant"><h4>Основная оценка — '+primaryGrade+'</h4><p>Классификация 20 препаратов: '+primary.earned+' из 20 правильных ответов.</p><p>20 = 5; 15–19 = 4; 12–14 = 3; 0–11 = 2. Допустимые опечатки засчитываются.</p></article>'+
  '<article class="control-variant"><h4>Вторая оценка — '+secondaryGrade+'</h4><p>Остальные задания вместе: '+earned+' из '+possible+' баллов ('+pct+'%).</p><p>Предварительная шкала: 100% = 5; от 75% = 4; от 60% = 3; ниже = 2.</p></article>'+
@@ -5019,7 +5019,7 @@ function renderControlClassification(){
  const root=document.getElementById('controlClassificationResults');
  const a=controlClassificationAttempt;
  if(!root)return;
- if(!a){root.innerHTML='<div class="control-dictation-empty">Одна попытка — одна случайная группа из тем Итога 1. Ответ проверяется один раз, после завершения показывается результат.</div>';return;}
+ if(!a){root.innerHTML='<div class="control-dictation-empty">Одна попытка — одна случайная группа из тем Итога 2. Ответ проверяется один раз, после завершения показывается результат.</div>';return;}
  if(a.finished){renderControlClassificationReport();return;}
  const item=a.item;
  root.innerHTML='<div class="control-classification-step">'+
@@ -5064,7 +5064,7 @@ function renderControlClassificationReport(){
   (r.extra.length?'<div class="extra">Лишнее: '+r.extra.map(escapeHtml).join(', ')+'</div>':'')+
   '<p>Эталон: '+item.drugs.map(escapeHtml).join(', ')+'</p>'+
   '<div class="control-classification-actions"><button class="control-action-btn" type="button" data-control-action="start-classification">Новая попытка</button>'+
-  '<button class="control-action-btn control-secondary-btn" type="button" data-control-action="cancel-classification">К заданиям Итога 1</button></div></div>';
+  '<button class="control-action-btn control-secondary-btn" type="button" data-control-action="cancel-classification">К заданиям Итога 2</button></div></div>';
 }
 function cancelControlClassification(){if(controlFinalAttempt)return;controlClassificationAttempt=null;renderControlClassification();}
 const CONTROL_SYNAPSE_PARTS=[
@@ -5137,14 +5137,14 @@ function checkControlSynapsePuzzle(){
  renderControlSynapsePuzzle();refreshControlFinalAttempt();
 }
 function startControlCase(){if(controlFinalAttempt?.caseResult)return;if(controlFinalAttempt){controlFinalAttempt.caseCorrect=0;controlFinalAttempt.caseTotal=0;}controlCaseActive=true;state.caseState={caseId:'case_oxybutynin',nodeId:CASES.case_oxybutynin.start,pendingAnswer:null};renderCaseNode();addControlCaseBackButton();}
-function addControlCaseBackButton(){if(controlCaseActive)screenEl.insertAdjacentHTML('afterbegin','<button class="control-case-back" onclick="exitControlCase()">← К заданиям Итога 1</button>');}
-function exitControlCase(){controlCaseActive=false;state.caseState=null;screenEl.innerHTML=renderControlFinalOne();renderControlDictationVariants();renderControlClassification();renderControlSynapsePuzzle();renderControlFinalAttempt();}
+function addControlCaseBackButton(){if(controlCaseActive)screenEl.insertAdjacentHTML('afterbegin','<button class="control-case-back" onclick="exitControlCase()">← К заданиям Итога 2</button>');}
+function exitControlCase(){controlCaseActive=false;state.caseState=null;screenEl.innerHTML=renderControlFinalTwo();renderControlDictationVariants();renderControlClassification();renderControlSynapsePuzzle();renderControlFinalAttempt();}
 let controlView='list';
 function openControlFinal(number){
  controlView='final'+number;
- if(number===1){
+ if(number===2){
   controlCaseActive=false;if(!controlFinalAttempt){controlSynapsePuzzle=null;controlClassificationAttempt=null;}
-  screenEl.innerHTML=renderControlFinalOne();
+  screenEl.innerHTML=renderControlFinalTwo();
   renderControlDictationVariants();renderControlClassification();renderControlSynapsePuzzle();renderControlFinalAttempt();
  }
 }
@@ -5161,23 +5161,23 @@ function renderControl(){
     <h2>Контроль знаний</h2>
     <p>Выбери итоговое занятие. Каждое занятие будет открываться отдельно и включать собственные задания.</p>
    </section>
-   <button class="control-final-card" type="button" data-control-action="open-final" data-control-number="1">
-    <span class="control-final-card-icon">①</span>
-    <span class="control-final-card-copy"><strong>Итог 1</strong><small>Первое итоговое занятие · диктант, рецепты, классификация и практические задания</small></span>
+   <button class="control-final-card" type="button" data-control-action="open-final" data-control-number="2">
+    <span class="control-final-card-icon">②</span>
+    <span class="control-final-card-copy"><strong>Итог 2</strong><small>Второе итоговое занятие · диктант, рецепты, классификация и практические задания</small></span>
     <span class="control-final-card-arrow" aria-hidden="true">→</span>
    </button>
    <div class="control-note"><strong>Другие итоговые занятия</strong><p>Новые разделы будут добавляться сюда по мере подготовки материалов.</p></div>
   </div>`;
 }
-function renderControlFinalOne(){
+function renderControlFinalTwo(){
  return `
   <div class="control-page">
    <button class="control-back-btn" type="button" data-control-action="back-list">← Все итоговые занятия</button>
    <section class="control-hero">
     <div class="control-hero-icon">📋</div>
-    <div class="control-kicker">КАФЕДРАЛЬНЫЙ ФОРМАТ · ПЕРВОЕ ИТОГОВОЕ</div>
-    <h2>Итог 1</h2>
-    <p>Первое итоговое занятие. Диктант включает препараты из всех изучаемых тем.</p>
+    <div class="control-kicker">КАФЕДРАЛЬНЫЙ ФОРМАТ · ВТОРОЕ ИТОГОВОЕ</div>
+    <h2>Итог 2</h2>
+    <p>Второе итоговое занятие. Диктант включает препараты из всех изучаемых тем.</p>
     <div class="control-facts"><span>6 разделов</span><span>20 препаратов в варианте</span><span>Автоматическая проверка</span></div>
    </section>
    <section class="control-classification" id="controlFinalAttempt"></section>
@@ -5190,7 +5190,7 @@ function renderControlFinalOne(){
    </section>
    <section class="control-classification">
     <div class="control-classification-head">
-     <div><h3>Классификация</h3><p>В каждой попытке случайно выбирается одна группа из тем Итога 1. Перечисли препараты и получи результат после единственной проверки.</p></div>
+     <div><h3>Классификация</h3><p>В каждой попытке случайно выбирается одна группа из тем Итога 2. Перечисли препараты и получи результат после единственной проверки.</p></div>
      <button class="control-action-btn" type="button" data-control-action="start-classification">Начать классификацию</button>
     </div>
     <div id="controlClassificationResults"></div>
@@ -5375,7 +5375,7 @@ screenEl.addEventListener('click',function(event){
   if(action==='start-final-attempt')startControlFinalAttempt();
   else if(action==='finish-final-attempt')finishControlFinalAttempt();
   else if(action==='restart-final-attempt')restartControlFinalAttempt();
-  else if(action==='open-final')openControlFinal(Number(button.dataset.controlNumber||1));
+  else if(action==='open-final')openControlFinal(Number(button.dataset.controlNumber||2));
   else if(action==='back-list')backToControlList();
   else if(action==='generate-dictation')generateControlDictation();
   else if(action==='start-dictation')startControlDictation(Number(button.dataset.controlIndex||0));
@@ -5390,7 +5390,7 @@ screenEl.addEventListener('click',function(event){
   event.preventDefault();
   event.stopPropagation();
  }catch(error){
-  console.error('Ошибка задания Итога 1:',error);
+  console.error('Ошибка задания Итога 2:',error);
   const root=document.getElementById('controlDictationResults')||document.getElementById('controlClassificationResults');
   if(root)root.innerHTML='<div class="control-dictation-empty" role="alert">Ошибка задания: '+escapeHtml(error&&error.message?error.message:String(error))+'</div>';
  }
