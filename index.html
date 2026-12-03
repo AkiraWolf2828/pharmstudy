@@ -525,6 +525,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 #chol3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
 #chol3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
 #chol3DEmbedded[hidden],#cholinergicClassic[hidden]{display:none}
+.muscle-view-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 11px}
+.muscle-view-tabs .scen-btn{min-height:44px;width:auto;flex:0 1 auto;padding:9px 13px}
+.muscle-view-tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#muscle3DStatus{font-size:13px;color:var(--text-muted);margin:0 0 8px}
+#muscle3DView iframe{width:100%;height:940px;border:0;display:block;border-radius:12px}
+#muscle3DEmbedded[hidden],#muscleClassic[hidden]{display:none}
 .adr-view-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 11px}
 .adr-view-tabs .scen-btn{width:auto;flex:0 1 auto;padding:9px 13px}
 .adr-view-tabs [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -3244,6 +3250,12 @@ function heart3DEntry(){
   </section>`;
 }
 
+function openMuscle3D(){
+  if(state.screen!=='synapse')setScreen('synapse');
+  switchSynapseTab('muscle');
+  void switchMuscleView('3d');
+  document.querySelector('.muscle-view-tabs')?.scrollIntoView({block:'start'});
+}
 function renderOrganScene(key,eyeMode='normal'){
   if(key==='lungs'){renderLungs();return;}
   if(key==='heart'){
@@ -3259,6 +3271,10 @@ function renderOrganScene(key,eyeMode='normal'){
   const scene={...ORGAN_SCENES[key],...eye};
   document.getElementById('organPanel').innerHTML=`
     ${eye?`<div class="organ-scenario-layout"><div class="organ-scenario-controls" role="group" aria-label="Сценарии действия на глаз">${Object.entries(EYE_MODES).map(([mode,item])=>`<button type="button" class="scen-btn ${mode===eyeMode?'active':''}" aria-pressed="${mode===eyeMode}" data-eye-mode="${mode}">${item.name}</button>`).join('')}</div><div class="organ-scenario-stage">`:''}
+    ${key==='muscle'?`<div class="muscle-view-tabs" role="group" aria-label="Вид скелетной мышцы">
+      <button class="scen-btn" type="button" data-muscle-view="2d" aria-controls="muscleClassic" aria-pressed="true" onclick="switchMuscleView('2d')">Схема 2D</button>
+      <button class="scen-btn" type="button" data-muscle-view="3d" aria-controls="muscle3DEmbedded" aria-pressed="false" onclick="switchMuscleView('3d')">3D-модель</button>
+    </div><div id="muscle3DEmbedded" hidden><p id="muscle3DStatus" role="status"></p><div id="muscle3DView"></div></div><div id="muscleClassic">`:''}
     <svg class="organ-scene ${scene.className}" viewBox="0 0 560 265" role="img" aria-label="${scene.name}. Передача сигнала и ответ ткани">
       <rect width="560" height="265" rx="18" fill="#18213e"/>
       ${eye&&eyeMode!=='normal'?'<g aria-hidden="true"><path d="M64 117h61l17 15v20l-17 15H64z" fill="#5a3a88" stroke="#e0c8f8" stroke-width="4"/><path d="M142 136h10v12h-10m23-1q-12 14-1 16 11-2 1-16z" fill="#a8e8ed" stroke="#e1fbff" stroke-width="2"/></g>':`
@@ -3274,7 +3290,7 @@ function renderOrganScene(key,eyeMode='normal'){
       ${eye?.fluid?`<g class="eye-fluid ${eye.fluid}" fill="#93e4de" font-size="13"><text x="420" y="240" text-anchor="middle">${eye.fluid==='out'?'↑ Отток водянистой влаги':'↓ Образование водянистой влаги'}</text><path d="M392 251h56" stroke="#93e4de" stroke-width="3" stroke-linecap="round"/></g>`:''}
     </svg>
     ${eye?renderEyeSection(eyeMode)+'</div></div>':''}
-    <div class="synapse-info"><div class="synapse-info-title">${scene.name}</div><div class="synapse-info-desc">${scene.description}</div>${key==='muscle'?'<div class="synapse-info-desc">Слева — увеличенный контакт нерва с концевой пластинкой; справа — условный вид волокна целиком.</div>':''}</div>`;
+    <div class="synapse-info"><div class="synapse-info-title">${scene.name}</div><div class="synapse-info-desc">${scene.description}</div>${key==='muscle'?'<div class="synapse-info-desc">Слева — увеличенный контакт нерва с концевой пластинкой; справа — условный вид волокна целиком.</div>':''}</div>${key==='muscle'?'</div>':''}`;
   if(eye)document.querySelectorAll('[data-eye-mode]').forEach(button=>button.addEventListener('click',()=>{
     const mode=button.dataset.eyeMode;
     renderOrganScene('eye',mode);
@@ -3354,6 +3370,69 @@ window.addEventListener('message',e=>{
    })();
  }
 });
+const MUSCLE_3D_FILE='./muscle-3d-v1.html',MUSCLE_3D_CACHE='pharmstudy-muscle-v1';
+async function muscle3DSaved(){
+ try{return !!(await (await caches.open(MUSCLE_3D_CACHE)).match(new URL(MUSCLE_3D_FILE,document.baseURI).href))?.ok;}catch{return false;}
+}
+function muscle3DLabel(text){const label=document.getElementById('muscle3DStatus');if(label)label.textContent=text;}
+async function switchMuscleView(next){
+ const classic=document.getElementById('muscleClassic'), model=document.getElementById('muscle3DEmbedded'), host=document.getElementById('muscle3DView');
+ if(!classic||!model||!host)return;
+ const use3D=next==='3d';
+ model.hidden=!use3D;classic.hidden=use3D;
+ for(const b of document.querySelectorAll('[data-muscle-view]'))b.setAttribute('aria-pressed',String(b.dataset.muscleView===next));
+ if(!use3D){host.replaceChildren();delete host.dataset.loading;return;}
+ if(host.querySelector('iframe')||host.dataset.loading)return;
+ const attempt={};host.muscleAttempt=attempt;host.dataset.loading='true';
+ const current=()=>host.isConnected&&!model.hidden&&host.muscleAttempt===attempt;
+ try{
+   const saved=await muscle3DSaved();if(!current())return;
+   if(!saved&&!navigator.onLine){muscle3DLabel('3D-модель ещё не сохранена. Открой эту вкладку с интернетом. Схема 2D доступна без сети.');return;}
+   if(!saved&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
+     let timeout;const sw=navigator.serviceWorker;
+     await new Promise(resolve=>{
+       const ready=()=>{clearTimeout(timeout);sw.removeEventListener('controllerchange',ready);resolve();};
+       sw.addEventListener('controllerchange',ready);timeout=setTimeout(ready,2600);if(sw.controller)ready();
+     });
+   }
+   if(!current())return;
+   muscle3DLabel(saved?'Открываю сохранённую 3D-модель…':'Загружаю 3D-модель для работы без интернета…');
+   const frame=document.createElement('iframe');frame.title='Скелетная мышца: интерактивный объёмный разрез';
+   frame.src=MUSCLE_3D_FILE;
+   const fail=()=>{
+     if(!frame.isConnected||frame.dataset.ready)return;
+     host.replaceChildren();muscle3DLabel('Не удалось открыть 3D-модель. Схема 2D доступна в соседней вкладке. Для повтора открой «3D-модель» ещё раз.');
+   };
+   const timeout=setTimeout(fail,31000);frame.muscleLoaded=()=>clearTimeout(timeout);
+   frame.addEventListener('error',fail,{once:true});host.append(frame);
+ }finally{if(host.muscleAttempt===attempt)delete host.dataset.loading;}
+}
+window.addEventListener('message',e=>{
+ const frame=document.querySelector('#muscle3DView iframe');
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
+ const {type,height,state}=e.data||{};
+ if(type==='pharm-muscle-height'&&Number.isFinite(height))frame.style.height=Math.max(150,Math.min(3600,height))+'px';
+ if(type==='pharm-muscle-state'&&(state==='3d'||state==='text')){
+   frame.dataset.ready=state;frame.muscleLoaded?.();
+   void (async()=>{
+     let saved=await muscle3DSaved();
+     if(!saved&&navigator.onLine&&frame.isConnected){
+       // A previous site worker can still control the first opened page after update.
+       // In that case explicitly retain the complete bundle after successful start.
+       try{
+         const url=new URL(MUSCLE_3D_FILE,document.baseURI).href;
+         const response=await fetch(url,{signal:AbortSignal.timeout(12000)});
+         if(response.ok&&response.headers.get('content-type')?.includes('text/html')){
+           await (await caches.open(MUSCLE_3D_CACHE)).put(url,response);
+         }
+         saved=await muscle3DSaved();
+       }catch{}
+     }
+     if(!frame.isConnected)return;
+     muscle3DLabel(state==='text'?'3D недоступно: показано текстовое объяснение. Схема 2D сохранена в соседней вкладке.':saved?'3D-модель сохранена для офлайн-работы.':'3D-модель открыта. На этом устройстве офлайн-кэш пока не подтверждён.');
+   })();
+ }
+});
 const ADR_3D_FILE='./adrenergic-3d-v1.html',ADR_3D_CACHE='pharmstudy-adrenergic-v1';
 async function adr3DSaved(){
  try{return !!(await (await caches.open(ADR_3D_CACHE)).match(new URL(ADR_3D_FILE,document.baseURI).href))?.ok;}catch{return false;}
@@ -3425,6 +3504,7 @@ function switchSynapseTab(tab){
   const organ=document.getElementById('organPanel');
   if(tab!=='heart')closeHeart3D();
   if(tab!=='lungs')closeLungs3D();
+  if(tab!=='muscle')void switchMuscleView('2d');
   if(tab!=='cholinergic')void switchCholView('2d');
   organ.hidden=!Object.hasOwn(ORGAN_SCENES,tab);
   if(!organ.hidden)renderOrganScene(tab);
@@ -4978,6 +5058,7 @@ function bootPharmStudy(){
   try{
     const synapseLink=new URLSearchParams(location.search).get('synapse');
     if(synapseLink==='cholinergic'||synapseLink==='adrenergic')openSynapse3D(synapseLink);
+    else if(new URLSearchParams(location.search).get('muscle')==='3d')openMuscle3D();
     else setScreen('dashboard');
     if(!screenEl.children.length)throw new Error('Главная страница не отрисовала содержимое');
   }catch(err){
