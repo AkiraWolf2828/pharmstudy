@@ -1291,6 +1291,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 .reference-drug-search label{font-weight:600;font-size:14px}
 .reference-drug-search input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
 .reference-drug-search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ex-hero h2,.ex-body h3{scroll-margin-top:78px}.ex-page{overflow-wrap:anywhere}.ex-body{scroll-margin-top:72px}.ex-page .control-hero{margin-bottom:13px}
+.ex-stepper{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 12px}.ex-stepper li{font-size:12px;padding:6px 9px;border-radius:10px;border:1px solid var(--border);color:var(--text-muted)}.ex-stepper li[aria-current=step]{background:var(--lavender-soft);color:var(--text);border-color:var(--accent);font-weight:750}.ex-stepper .ex-done{color:var(--text)}
+.ex-page .control-action-btn{min-height:44px}.ex-page h4{margin:0 0 6px}.ex-page p{overflow-wrap:anywhere}.ex-prompt{padding:10px 12px;background:var(--lavender-soft);border-radius:11px;margin:9px 0}
+.ex-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;margin:6px 0 10px}.ex-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;font-weight:650}.ex-field input,.ex-field textarea{border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--text);min-height:42px;width:100%;padding:8px;font:inherit;font-weight:400}.ex-field textarea{resize:vertical}.ex-field input:focus-visible,.ex-field textarea:focus-visible,.ex-target:focus-visible,.ex-result summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ex-error{color:#c84f67}.ex-error:empty{display:none}.ex-note{font-size:12px;color:var(--text-muted)}
+.ex-rx,.ex-case{border:1px solid var(--border);padding:11px;border-radius:11px;margin:9px 0;min-width:0}.ex-case legend{font-weight:700;font-size:14px;padding:0 4px}.ex-option{display:flex;gap:8px;align-items:flex-start;padding:8px 6px;min-height:42px}.ex-option input{margin-top:5px;flex-shrink:0;accent-color:var(--accent)}.ex-result{border:1px solid var(--border);border-radius:9px;margin:8px 0;padding:9px 11px}.ex-result summary{font-weight:730;cursor:pointer;min-height:32px}.ex-review{padding-left:22px;font-size:14px}.ex-review li{padding:6px 0;border-bottom:1px solid var(--border)}.ex-ok{color:var(--success);font-weight:700}.ex-miss{color:#c4536f;font-weight:700}.ex-rx pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);font-size:13px}
+.ex-puzzle{position:relative;width:min(100%,660px);aspect-ratio:640/400;margin:8px auto;background:#15192a;border-radius:12px;isolation:isolate}.ex-puzzle svg{display:block;width:100%;height:100%}.ex-target{position:absolute;transform:translate(-50%,-50%);width:clamp(34px,7vw,46px);height:clamp(34px,7vw,46px);border:2px solid #e8dfef;border-radius:50%;background:#27283c;color:#fff;font-size:16px;font-weight:700;cursor:pointer}.ex-filled{background:#356a61}.ex-target:hover{border-color:#aefadf}.ex-page .control-synapse-part{min-height:42px}.ex-page .control-synapse-parts{margin-top:10px}
+@media(max-width:620px){.ex-page .control-answer-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px 9px}.ex-page .control-answer-drug{grid-column:1/-1}.ex-fields{gap:7px}.ex-field input,.ex-field textarea{font-size:16px}.ex-page .control-classification-actions>*{flex:1}.ex-puzzle .ex-target{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -4314,10 +4322,6 @@ function renderCaseNode(){
     cs.options=arranged.options.map(index=>node.options[index]);
   }
   if(node.isEnd){
-    if(controlCaseActive&&controlFinalAttempt&&!controlFinalAttempt.caseResult){
-      controlFinalAttempt.caseResult={earned:controlFinalAttempt.caseCorrect,possible:controlFinalAttempt.caseTotal||1,note:'Правильных решений: '+controlFinalAttempt.caseCorrect+' из '+controlFinalAttempt.caseTotal+'.'};
-      if(controlFinalStages().every(s=>s.done))controlFinalAttempt.finished=true;
-    }
     screenEl.innerHTML=`
       <div class="case-card">
         <div class="case-header"><span class="case-badge">КЕЙС ЗАВЕРШЁН</span><span class="case-title">${C.title}</span></div>
@@ -4368,12 +4372,11 @@ function cancelCaseAnswer(){
 function confirmCaseAnswer(){
   const cs=state.caseState;if(!cs||cs.pendingAnswer===null||cs.pendingAnswer===undefined)return;
   const opt=cs.options[cs.pendingAnswer];cs.pendingAnswer=null;
-  if(controlCaseActive&&controlFinalAttempt&&!controlFinalAttempt.caseResult){controlFinalAttempt.caseTotal++;if(opt.type==='good')controlFinalAttempt.caseCorrect++;}
   document.querySelectorAll('#caseOptions .q-option').forEach(b=>b.disabled=true);
   const breakdown=cs.options.map(option=>`<li style="margin:0 0 12px"><strong>${option.type==='good'?'Верный вариант':'Не подходит'}${option===opt?' · твой выбор':''}</strong><br>${option.text}<br>${option.feedback.replace(/^(?:✅|❌)\s*/, '')}</li>`).join('');
   document.getElementById('caseFeedback').innerHTML=`<div class="case-feedback ${opt.type==='good'?'good':'bad'}"><strong>Разбор вариантов</strong><ol>${breakdown}</ol>${SOURCE_FOOTNOTE}</div><button class="next-btn" onclick="advanceCase('${opt.next}')">Далее →</button>`;
 }
-function advanceCase(nextId){state.caseState.nodeId=nextId;renderCaseNode();addControlCaseBackButton()}
+function advanceCase(nextId){state.caseState.nodeId=nextId;renderCaseNode()}
 
 
 const REFERENCE_PATHS={"Прямые М-холиномиметики":["ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА И СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","I. ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА","ПРЯМЫЕ ХОЛИНОМИМЕТИКИ","1. М-холиномиметики (М-ХМ)"],"Н-холиномиметики":["ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА И СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","I. ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА","ПРЯМЫЕ ХОЛИНОМИМЕТИКИ","2. Н-холиномиметики (Н-ХМ)"],"М,Н-холиномиметики":["ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА И СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","I. ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА","ПРЯМЫЕ ХОЛИНОМИМЕТИКИ","3. М,Н-холиномиметики (М,Н-ХМ)"],"оиХЭ центрального действия":["ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА И СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","II. СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","НЕПРЯМЫЕ ХОЛИНОМИМЕТИКИ – ОБРАТИМЫЕ ИНГИБИТОРЫ ХОЛИНЭСТЕРАЗЫ (оиХЭ)","1. оиХЭ центрального действия"],"оиХЭ центрально-периферического":["ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА И СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","II. СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","НЕПРЯМЫЕ ХОЛИНОМИМЕТИКИ – ОБРАТИМЫЕ ИНГИБИТОРЫ ХОЛИНЭСТЕРАЗЫ (оиХЭ)","2. оиХЭ центрально-периферического действия"],"оиХЭ периферического действия":["ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА И СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","II. СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","НЕПРЯМЫЕ ХОЛИНОМИМЕТИКИ – ОБРАТИМЫЕ ИНГИБИТОРЫ ХОЛИНЭСТЕРАЗЫ (оиХЭ)","3. оиХЭ периферического действия"],"Реактиваторы холинэстеразы":["ХОЛИНОМИМЕТИЧЕСКИЕ СРЕДСТВА И СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЭСТЕРАЗУ","III. СРЕДСТВА, ВЛИЯЮЩИЕ НА ХОЛИНЕРГИЧЕСКУЮ ПЕРЕДАЧУ","Реактиваторы холинэстеразы"],"Атропин":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. М-ХОЛИНОБЛОКАТОРЫ (М-ХБ)","1.1 Неселективные М-ХБ:","1.1.1 Системного действия"],"Платифиллин":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. М-ХОЛИНОБЛОКАТОРЫ (М-ХБ)","1.1 Неселективные М-ХБ:","1.1.1 Системного действия"],"Экстракт листьев белладонны":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. М-ХОЛИНОБЛОКАТОРЫ (М-ХБ)","1.1 Неселективные М-ХБ:","1.1.2. Местного действия"],"Урологические М-холиноблокаторы":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. М-ХОЛИНОБЛОКАТОРЫ (М-ХБ)","1.2 Селективные и органотропные М-ХБ:","1.2.1. Урологические М-ХБ"],"Ингаляционные М-холиноблокаторы":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. М-ХОЛИНОБЛОКАТОРЫ (М-ХБ)","1.2 Селективные и органотропные М-ХБ:","1.2.2. Ингаляционные М-ХБ (бронходилататоры)"],"Офтальмологические М-холиноблокаторы":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. М-ХОЛИНОБЛОКАТОРЫ (М-ХБ)","1.2 Селективные и органотропные М-ХБ:","1.2.3. Офтальмологические М-ХБ"],"Периферические М-холиноблокаторы со спазмолитическим действием":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. М-ХОЛИНОБЛОКАТОРЫ (М-ХБ)","1.2 Селективные и органотропные М-ХБ:","1.2.3. Периферические М-ХБ со спазмолитическим действием"],"Центральные М-холиноблокаторы":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. М-ХОЛИНОБЛОКАТОРЫ (М-ХБ)","1.3 Центральные М-ХБ (антипаркинсонические средства)"],"Ганглиоблокаторы":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","2. Н-ХОЛИНОБЛОКАТОРЫ (Н-ХБ)","2.1. Ганглиоблокаторы"],"Деполяризующие миорелаксанты":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","2. Н-ХОЛИНОБЛОКАТОРЫ (Н-ХБ)","2.2. Миорелаксанты","А. Деполяризующие"],"Недеполяризующие миорелаксанты":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","2. Н-ХОЛИНОБЛОКАТОРЫ (Н-ХБ)","2.2. Миорелаксанты","Б. Недеполяризующие"],"Средства, нарушающие высвобождение АХ":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","I. ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА","3. СРЕДСТВА, НАРУШАЮЩИЕ ВЫСВОБОЖДЕНИЕ АЦЕТИЛХОЛИНА В НЕРВНО-МЫШЕЧНОМ СИНАПСЕ"],"Миорелаксанты центрального действия":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","II. МИОРЕЛАКСАНТЫ","1. Центрального действия"],"Миорелаксанты прямого действия":["ХОЛИНОБЛОКИРУЮЩИЕ СРЕДСТВА И МИОРЕЛАКСАНТЫ","II. МИОРЕЛАКСАНТЫ","2. Прямого миотропного действия"],"Адреномиметики с широким профилем действия":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","1. Неселективные α-,β-адреномиметики (α-,β-АМ)"],"α1-АМ периферические":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","2. α-АДРЕНОМИМЕТИКИ (α-АМ)","2.1. α1-АМ периферического прямого действия"],"Топические деконгестанты":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","2. α-АДРЕНОМИМЕТИКИ (α-АМ)","2.2. α1,2-АМ местного действия (топические деконгестанты)"],"Офтальмологические α1,2-АМ":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","2. α-АДРЕНОМИМЕТИКИ (α-АМ)","2.3. Офтальмологические α1,2-АМ местного действия"],"Офтальмологические α2-АМ":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","2. α-АДРЕНОМИМЕТИКИ (α-АМ)","2.4. Офтальмологические α2-АМ противоглаукомные средства"],"α2-АМ центральные":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","2. α-АДРЕНОМИМЕТИКИ (α-АМ)","2.5. α2-АМ центрального действия"],"β1-АМ":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","3. β-АДРЕНОМИМЕТИКИ (β-АМ)","3.1. β1-АМ"],"β2-АМ короткого действия":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","3. β-АДРЕНОМИМЕТИКИ (β-АМ)","3.2. β2-АМ – бронхолитические средства","3.2.1. Короткого действия"],"β2-АМ длительного действия":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","3. β-АДРЕНОМИМЕТИКИ (β-АМ)","3.2. β2-АМ – бронхолитические средства","3.2.2. Длительного действия"],"β2-АМ ультрадлительные":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","3. β-АДРЕНОМИМЕТИКИ (β-АМ)","3.2. β2-АМ – бронхолитические средства","3.2.3. Ультрадлительного действия"],"β2-АМ токолитики":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","3. β-АДРЕНОМИМЕТИКИ (β-АМ)","3.3. β2-АМ токолитического действия"],"β3-АМ":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОМИМЕТИЧЕСКИЕ СРЕДСТВА","3. β-АДРЕНОМИМЕТИКИ (β-АМ)","3.4. β3-АМ (урологические)"],"Симпатомиметики":["АДРЕНОМИМЕТИЧЕСКИЕ И СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА","II. СИМПАТОМИМЕТИЧЕСКИЕ СРЕДСТВА"],"Системные α₁-адреноблокаторы":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","2. α-АДРЕНОБЛОКАТОРЫ (α-АБ)","2.2. Селективные α1-АБ","2.2.2. Системного действия"],"Уроселективные α₁-адреноблокаторы":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","2. α-АДРЕНОБЛОКАТОРЫ (α-АБ)","2.2. Селективные α1-АБ","2.2.1. Уроселективные"],"α₁-адреноблокатор для управляемого снижения АД":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","2. α-АДРЕНОБЛОКАТОРЫ (α-АБ)","2.2. Селективные α1-АБ","2.2.3. α1-АБ для неотложной антигипертензивной терапии"],"Неселективный α₁-, α₂-адреноблокатор":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","2. α-АДРЕНОБЛОКАТОРЫ (α-АБ)","2.1. Неселективные α1, α2-АБ"],"Селективный α₂-адреноблокатор":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","2. α-АДРЕНОБЛОКАТОРЫ (α-АБ)","2.3. Селективные α2-АБ"],"α,β-адреноблокатор":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","1. α,β-АДРЕНОБЛОКАТОРЫ (α,β-АБ)","α1-, β1-, β2-АБ"],"Неселективные β₁,β₂-адреноблокаторы":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","3. β-АДРЕНОБЛОКАТОРЫ (β-АБ)","3.1. Неселективные β1,β2-АБ"],"Селективные β₁-адреноблокаторы":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","3. β-АДРЕНОБЛОКАТОРЫ (β-АБ)","3.2. Селективные β1-АБ"],"β₁-блокатор с NO-зависимой вазодилатацией":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","3. β-АДРЕНОБЛОКАТОРЫ (β-АБ)","3.3. β1-АБ с вазодилатирующими свойствами"],"Ультракороткодействующий β₁-адреноблокатор":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","I. АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА","3. β-АДРЕНОБЛОКАТОРЫ (β-АБ)","3.4. Ультракороткодействующие β1-АБ"],"Симпатолитики":["АДРЕНОБЛОКИРУЮЩИЕ СРЕДСТВА И СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА","II. СИМПАТОЛИТИЧЕСКИЕ СРЕДСТВА"]
@@ -4798,412 +4801,401 @@ function toggleTheory(i){const el=document.getElementById('theoryBody'+i);el.cla
 function toggleRef(i){const el=document.getElementById('refDetails'+i);el.style.display=el.style.display==='none'?'block':'none'}
 
 // Единая контрольная попытка первого итога. Рецепты пока не реализованы, поэтому не оцениваются.
-let controlFinalAttempt=null;
-function startControlFinalAttempt(){
- if(controlFinalAttempt&&!controlFinalAttempt.finished)return;
- controlDictationAttempt=null;controlDictationVariants=null;
- controlClassificationAttempt=null;controlSynapsePuzzle=null;controlCaseActive=false;
- controlFinalAttempt={startedAt:Date.now(),finished:false,dictation:null,classification:null,synapse:null,caseResult:null,caseCorrect:0,caseTotal:0};
- const pool=getControlDictationPool();
- if(pool.length<20){controlFinalAttempt=null;return;}
- for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
- controlDictationVariants=[pool.slice(0,20)];
- startControlDictation(0);
- startControlClassification();
- startControlSynapsePuzzle();
- renderControlFinalAttempt();
-}
-function controlFinalStages(){
- const a=controlFinalAttempt;
- return [
-  {label:'Диктант',done:!!a?.dictation,result:a?.dictation},
-  {label:'Классификация',done:!!a?.classification,result:a?.classification},
-  {label:'Рисунок синапса',done:!!a?.synapse,result:a?.synapse},
-  {label:'Клиническая задача',done:!!a?.caseResult,result:a?.caseResult}
- ];
-}
-function renderControlFinalAttempt(){
- const root=document.getElementById('controlFinalAttempt');
- if(!root)return;
- if(!controlFinalAttempt){
-  root.innerHTML='<h3>Единая контрольная работа</h3><p>Одна попытка включает диктант (20 препаратов), классификацию, рисунок и клиническую задачу. Две отдельные оценки выводятся после завершения всех четырёх частей: основная за 20 препаратов, вторая — за остальные задания.</p><p>Рецепты пока не реализованы и в баллы не входят.</p><button class="control-action-btn" data-control-action="start-final-attempt">Начать контрольную работу</button>';
-  return;
- }
- const a=controlFinalAttempt,stages=controlFinalStages(),done=stages.filter(x=>x.done).length;
- root.innerHTML='<h3>Контрольная работа · Итог 2</h3><p>Выполнено '+done+' из 4 оцениваемых заданий. '+(a.finished?'Работа завершена.':'Две оценки появятся после завершения всех заданий.')+'</p>'+
- '<div class="control-classification-track"><span style="width:'+(done/4*100)+'%"></span></div>'+
- '<div class="control-variants">'+stages.map((s,i)=>'<div class="control-variant"><strong>'+(i+1)+'. '+s.label+'</strong><p>'+(s.done?'✓ Ответ сдан':'Ожидает выполнения')+'</p></div>').join('')+'</div>'+
- (a.finished?controlFinalReportHtml():
- done===4?'<div class="control-classification-actions"><button class="control-action-btn" data-control-action="finish-final-attempt">Завершить Итог 2 и получить результат</button></div>':
- '<p>После выполнения каждого задания вернись к списку этапов. Не завершённые этапы остаются доступны.</p>')+
- (a.finished?'<div class="control-classification-actions"><button class="control-action-btn" data-control-action="restart-final-attempt">Новая контрольная работа</button></div>':'');
-}
-function controlGradeFromTwenty(correct){
- const n=Math.max(0,Math.min(20,Number(correct)||0));
- return n===20?5:n>=15?4:n>=12?3:2;
-}
-function controlGradeFromRatio(earned,possible){
- // Вторая оценка: предварительно используем пропорциональные пороги первой.
- if(!possible)return null;
- const ratio=Math.max(0,Math.min(1,earned/possible));
- return ratio===1?5:ratio>=0.75?4:ratio>=0.6?3:2;
-}
-function controlFinalReportHtml(){
- const a=controlFinalAttempt;if(!a||!a.finished)return '';
- const primary=a.dictation;
- const primaryGrade=controlGradeFromTwenty(primary.earned);
- const secondary=[
-  {label:'Классификация',result:a.classification},
-  {label:'Рисунок синапса',result:a.synapse},
-  {label:'Клиническая задача',result:a.caseResult}
- ];
- const earned=secondary.reduce((n,s)=>n+(s.result?.earned||0),0);
- const possible=secondary.reduce((n,s)=>n+(s.result?.possible||0),0);
- const pct=possible?Math.round(earned/possible*100):0;
- const secondaryGrade=controlGradeFromRatio(earned,possible);
- return '<section class="control-classification-report"><h3>Итоговая ведомость · Итог 2</h3>'+
- '<div class="control-variants">'+
- '<article class="control-variant"><h4>Основная оценка — '+primaryGrade+'</h4><p>Классификация 20 препаратов: '+primary.earned+' из 20 правильных ответов.</p><p>20 = 5; 15–19 = 4; 12–14 = 3; 0–11 = 2. Допустимые опечатки засчитываются.</p></article>'+
- '<article class="control-variant"><h4>Вторая оценка — '+secondaryGrade+'</h4><p>Остальные задания вместе: '+earned+' из '+possible+' баллов ('+pct+'%).</p><p>Предварительная шкала: 100% = 5; от 75% = 4; от 60% = 3; ниже = 2.</p></article>'+
- '</div>'+
- secondary.map(s=>'<article style="padding:10px 0;border-bottom:1px solid var(--border)"><b>'+escapeHtml(s.label)+'</b>: '+s.result.earned+' / '+s.result.possible+'<p>'+escapeHtml(s.result.note||'')+'</p></article>').join('')+
- '<p>Оценки независимы: первая по 20 препаратам — основная, вторая — за остальные задания. Рецепты пока не реализованы и не включены во вторую оценку. Пороги второй оценки предварительные до утверждения кафедральной шкалы.</p></section>';
-}
-function finishControlFinalAttempt(){
- if(!controlFinalAttempt||controlFinalAttempt.finished||controlFinalStages().some(s=>!s.done))return;
- controlFinalAttempt.finished=true;
- renderControlFinalAttempt();
- document.getElementById('controlFinalAttempt')?.scrollIntoView({block:'start',behavior:'smooth'});
-}
-function restartControlFinalAttempt(){
- if(!controlFinalAttempt?.finished)return;
- controlFinalAttempt=null;startControlFinalAttempt();
-}
-function refreshControlFinalAttempt(){
- if(!controlFinalAttempt)return;
- if(!controlFinalAttempt.finished&&controlFinalStages().every(s=>s.done))controlFinalAttempt.finished=true;
- renderControlFinalAttempt();
-}
+/* Список и наименования: кафедральная классификация ЛС, с. 2–8.
+   Торговые наименования ниже — допустимые варианты только при перечислении. */
+const EX_SECTIONS=[
+ ['Холиномиметики',['хм','холиномиметик','холиномиметические средства','холиномиметические средства и средства влияющие на холинэстеразу']],
+ ['Средства при отравлении ФОС',['фос','антидоты фос','средства влияющие на холинергическую передачу','холиномиметики','хм','холиномиметические средства и средства влияющие на холинэстеразу']],
+ ['Холиноблокаторы',['хб','холиноблокатор','холиноблокирующие средства','холиноблокирующие средства и миорелаксанты']],
+ ['Миорелаксанты',['мр','холиноблокирующие средства и миорелаксанты']],
+ ['Адреномиметики',['ам','адреномиметик','адреномиметические средства','адреномиметические и симпатомиметические средства']],
+ ['Адреноблокаторы',['аб','адреноблокатор','адреноблокирующие средства','адреноблокирующие средства и симпатолитические средства']]
+];
+const EX_GROUPS=[
+ [0,'Прямые М-холиномиметики','Пилокарпин','м-хм|м-холиномиметики'],
+ [0,'Агонисты никотиновых ацетилхолиновых рецепторов','Никотин(Никоретте)','агонисты н-хр|прямые агонисты н-хр|н-холиномиметики'],
+ [0,'Частичные агонисты Н-ХР','Цитизин(Табекс,Ресигар А);Варениклин(Чампикс)','частичные агонисты н-холинорецепторов'],
+ [0,'М,Н-холиномиметики','Карбахол(Мио-Хол)','м н хм|прямые м н холиномиметики'],
+ [0,'оиХЭ центрального действия','Донепезил(Алзепил,Алзер-Эйч);Ривастигмин(Экселон);Галантамин(Нивалин,Гальнора СР)','центральные оихэ|обратимые ингибиторы холинэстеразы центрального действия'],
+ [0,'оиХЭ центрально-периферического действия','Ипидакрин(Нейромидин,Аксамон,Ипигрикс)','центрально-периферические оихэ|обратимые ингибиторы холинэстеразы центрально-периферического действия'],
+ [0,'оиХЭ периферического действия','Пиридостигмин(Калимин 60 Н);Неостигмин(Прозерин)','периферические оихэ|обратимые ингибиторы холинэстеразы периферического действия'],
+ [1,'Реактиваторы холинэстеразы','Карбоксим','реактиватор холинэстеразы'],
+ [2,'Неселективные М-ХБ системного действия','Атропин;Платифиллин','системные неселективные м-холиноблокаторы|неселективные м-холиноблокаторы системного действия'],
+ [2,'Неселективные М-ХБ местного действия','Белладонны листьев экстракт(Экстракт листьев белладонны)','местные неселективные м-холиноблокаторы|неселективные м-холиноблокаторы местного действия'],
+ [2,'Урологические М-ХБ','Солифенацин(Везикар);Оксибутинин(Дриптан,Новитропан);Троспия хлорид(Спазмекс,Троспиум)','урологические м-холиноблокаторы'],
+ [2,'Ингаляционные М-ХБ короткого действия','Ипратропия бромид(Ипратропий,Атровент,Ипраспир)','короткодействующие ингаляционные м-холиноблокаторы'],
+ [2,'Ингаляционные М-ХБ длительного действия','Тиотропия бромид(Тиотропий,Спирива,Имбраденид);Гликопиррония бромид(Гликопирроний,Сибри Бризхалер,Респинекс)','длительнодействующие ингаляционные м-холиноблокаторы'],
+ [2,'Офтальмологические М-ХБ','Тропикамид;Циклопентолат(Цикломед,Мецитолин)','офтальмологические м-холиноблокаторы'],
+ [2,'Периферические М-ХБ со спазмолитическим действием','Гиосцина бутилбромид(Бускопан,Неоскапан);Метоциния йодид(Галакси)','периферические м-холиноблокаторы со спазмолитическим действием'],
+ [2,'Центральные М-ХБ (антипаркинсонические средства)','Тригексифенидил(Паркопан);Бипериден(Акинетон,Мендилекс)','центральные м-холиноблокаторы|центральные м-хб'],
+ [2,'Ганглиоблокаторы','Азаметония бромид(Азаметоний,Пентамин)','ганглиоблокатор'],
+ [3,'Деполяризующие миорелаксанты','Суксаметония йодид/хлорид(Суксаметоний,Суксаметония йодид,Суксаметония хлорид)','деполяризующие н-холиноблокаторы'],
+ [3,'Недеполяризующие миорелаксанты','Пипекурония бромид(Пипекуроний,Ардуан);Рокурония бромид(Рокуроний,Рорелакс);Атракурия безилат(Атракурий,Риделат,Тракриум);Цисатракурия безилат(Цисатракурий,Нимбекс)','недеполяризующие н-холиноблокаторы'],
+ [2,'Средства, нарушающие высвобождение ацетилхолина в нервно-мышечном синапсе','Ботулинический токсин типа А(Ботокс,Диспорт,Ксеомин,Миотокс)','средства нарушающие высвобождение ах|блокаторы высвобождения ацетилхолина'],
+ [3,'Миорелаксанты центрального действия','Толперизон(Калмирекс,Миотолид);Тизанидин(Сирдалуд,Тизалуд);Баклофен(Баклосан,Суоник);Циклобензаприн(Релоприм)','центральные миорелаксанты'],
+ [3,'Миорелаксанты прямого миотропного действия','Дантролен','прямые миорелаксанты|миорелаксанты прямого действия'],
+ [4,'α1-, α2-, β1-, β2-АМ','Эпинефрин(Адреналин)','неселективный альфа бета адреномиметик'],
+ [4,'α1-, α2-, β1-АМ','Норэпинефрин(Норадреналин)','альфа адреномиметик с бета1 действием'],
+ [4,'Дофаминергические и адренергические средства','Допамин(Дофамин)','дофаминергический и адренергический препарат'],
+ [4,'α1-АМ периферического прямого действия','Фенилэфрин(Мезатон,Ирифрин,Релиф)','альфа1 адреномиметик прямого действия|периферический альфа1 адреномиметик'],
+ [4,'α1,2-АМ местного действия (топические деконгестанты)','Нафазолин(Нафтизин,Санорин);Ксилометазолин(Отривин,РиноСтоп,Снуп,Тизин Ксило);Оксиметазолин(Називин,Назол,Африн)','топические деконгестанты|альфа1 2 адреномиметики местного действия'],
+ [4,'Офтальмологические α1,2-АМ местного действия','Тетризолин(Визин Классический,Визоптик)','офтальмологические альфа1 2 адреномиметики'],
+ [4,'Офтальмологические α2-АМ противоглаукомные средства','Бримонидин(Альфаган Р,Биманокс)','офтальмологические альфа2 адреномиметики'],
+ [4,'α2-АМ центрального действия','Клонидин(Клофелин);Метилдопа(Допегит)','центральные альфа2 адреномиметики|альфа2 адреномиметики центрального действия'],
+ [4,'β1-АМ','Добутамин','бета1 адреномиметик|селективный бета1 адреномиметик'],
+ [4,'β2-АМ — бронхолитические средства короткого действия','Сальбутамол(Вентолин,Новатрон);Фенотерол(Беротек,Берипракс)','бета2 адреномиметики короткого действия|короткодействующие бета2 адреномиметики|бета2 ам короткого действия'],
+ [4,'β2-АМ — бронхолитические средства длительного действия','Формотерол(Форалес);Салметерол','бета2 адреномиметики длительного действия|длительнодействующие бета2 адреномиметики|бета2 ам длительного действия'],
+ [4,'β2-АМ — бронхолитические средства ультрадлительного действия','Индакатерол(Респитрол,Онбрез Бризхалер);Олодатерол','бета2 адреномиметики ультрадлительного действия|ультрадлительные бета2 адреномиметики|бета2 ам ультрадлительного действия'],
+ [4,'β2-АМ токолитического действия','Гексопреналин(Гинипрал)','бета2 токолитики|токолитический бета2 адреномиметик'],
+ [4,'β3-АМ (урологические)','Мирабегрон(Бетмига)','бета3 адреномиметик|бета3 ам'],
+ [4,'Симпатомиметики','Эфедрин','непрямой адреномиметик|симпатомиметик'],
+ [5,'α,β-адреноблокаторы: α1-, β1-, β2-АБ','Карведилол','альфа бета адреноблокатор|альфа бета аб'],
+ [5,'Неселективные α1, α2-АБ','Ницерголин(Сермион)','неселективный альфа адреноблокатор|неселективные альфа адреноблокаторы'],
+ [5,'Уроселективные α1-АБ','Тамсулозин(Омник,Профлосин);Алфузозин(Алфупрост);Силодозин(Микродосин,Урорек)','уроселективные альфа1 адреноблокаторы'],
+ [5,'Селективные α1-АБ системного действия','Доксазозин(Кардура,Артезин);Теразозин(Корнам,Сетегис)','системные альфа1 адреноблокаторы'],
+ [5,'α1-АБ для неотложной антигипертензивной терапии','Урапидил(Эбрантил,Эрастил)','альфа1 адреноблокатор для управляемого снижения ад'],
+ [5,'Селективные α2-АБ','Йохимбин','селективный альфа2 адреноблокатор|альфа2 адреноблокатор'],
+ [5,'Неселективные β1,β2-АБ','Пропранолол(Анаприлин,Гемангиол);Тимолол(Окумед);Соталол(Сотагексал)','неселективные бета адреноблокаторы|неселективный бета адреноблокатор'],
+ [5,'Селективные β1-АБ','Метопролол(Беталок ЗОК,Эгилок);Бисопролол(Конкор,Бидоп);Атенолол;Бетаксолол(Локрен,Бетоптик)','селективные бета1 адреноблокаторы|бета1 адреноблокаторы|кардиоселективные бета адреноблокаторы'],
+ [5,'β1-АБ с вазодилатирующими свойствами','Небиволол(Небилет,Бинелол)','бета1 блокатор с no зависимой вазодилатацией|бета1 адреноблокатор с вазодилатирующими свойствами'],
+ [5,'Ультракороткодействующие β1-АБ','Эсмолол(Бревикард,Бревиблок)','ультракороткодействующий бета1 адреноблокатор'],
+ [5,'Симпатолитические средства','Раувольфии алкалоиды(Раунатин,Алкалоиды раувольфии);Метилдопа(Допегит)','симпатолитики|симпатолитик']
+].map(([sec,title,raw,aliases])=>({sec,title,aliases:aliases.split('|'),drugs:raw.split(';').map(d=>{
+ const [drug,brands='']=d.split('(');return {drug,brands:brands.replace(/\)$/,'').split(',').filter(Boolean)};
+})}));
 
-let controlDictationVariants=null;
-let controlDictationAttempt=null;
-function getControlDictationPool(){
- const map=new Map();
- GROUPS.forEach(e=>(e.drugs||[]).forEach(d=>{
-  const name=String(d).trim();if(!name)return;
-  if(!map.has(name))map.set(name,{name,paths:[]});
-  const p={section:String(e.section||'').trim(),group:String(e.group||'').trim()};
-  if(!map.get(name).paths.some(x=>x.section===p.section&&x.group===p.group))map.get(name).paths.push(p);
- }));
- return [...map.values()];
+/* Only entries No. 80, 45, 83 and 14 from the user's exam list.
+   Grammar: Kharkevich, General Prescription, pp. 336–337, and user’s worked
+   recipe examples. Directions correspond to each named product/label. */
+const EX_TABLET=/^(?:tab|tabulettas|tabulettarum|tabulettae)$/;
+const EX_AERO=/^(?:aer|aerosol|aerosoli|aerosolum)(?: (?:ad inhalationes|ad inhalationem|dosati|dosatum|ad inhalationes dosati|dosatum ad inhalationes))?$/;
+const EX_INH=/^(?:ингаляционно|ингаляции|через рот ингаляционно|ингаляционно через рот|ингаляция через рот|ингаляции через рот|вдыхать через рот|ингаляция|через ингалятор|ингаляционно через мундштук|ингаляции через мундштук|вдыхать)$/
+const EX_ORAL=/^(?:внутрь|перорально|через рот|принимать внутрь)$/;
+const EX_TIME_NONE=/^(?:не указано|не указан|не уточнено|не регламентировано|не оговорено|время не указано|время приема не указано|нет привязки ко времени|нет отдельного указания|без указания времени|время не регламентировано)$/;
+const EX_TWODOSE=/^(?:по )?(?:2|две|два) (?:ингаляции|дозы|впрыска)(?: за прием)?$/;
+const EX_NEOSTIGMINE='https://dalkhimpharm.ru/catalog/prozerin-2/';
+const EX_RX=[
+ {id:'neostigmine',title:'Прозерин (неостигмина метилсульфат)',prompt:'Учебный пример: восстановительный период после полиомиелита у взрослого, ежедневный режим. Выпиши 20 таблеток. Вспомни разовую дозу и время относительно еды.',
+  source:EX_NEOSTIGMINE,
+  example:'Rp.: Tab. Proserini 0,015 N. 20\nD. S. Внутрь по 1 таблетке (15 мг) один раз в сутки, за 30 минут до еды, при двигательных нарушениях после полиомиелита.',
+  verify:[EX_TABLET,/^(?:proserini|neostigmini methylsulphatis|neostigmini methylsulfatis)$/,/^(?:a )?(?:0\.015(?: г| g)?|15 (?:мг|mg))$/,/^(?:(?:n|no|№|numero) ?)?20(?: (?:tab|таб|таблеток|таблетки))?$/,
+   /^(?:по )?(?:(?:1|одна|одной|одну) (?:таблетка|таблетке|таблетку|таб)|15 мг|1 (?:таблетка|таблетке|таблетку|таб) 15 мг)$/,EX_ORAL,
+   /^(?:(?:1|один|однократно) раз(?:а)? в (?:сутки|день)|ежедневно|раз в день|раз в сутки|однократно в сутки)$/,
+   /^(?:за )?(?:30 (?:мин|минут)|полчаса) до (?:еды|приема пищи)$/,
+   /^(?:для восстановления после |при двигательных нарушениях после |двигательные нарушения после |при последствиях |после |восстановительный период после )?(?:полиомиелит[ае]?)$/]},
+ {id:'ipratropium',title:'Атровент Н (ипратропия бромид)',prompt:'Учебный пример: поддерживающая терапия бронхоспазма при ХОБЛ у взрослого. Выпиши один дозированный ингалятор на 200 доз.',
+  source:'https://id.pharm-portal.ru/un/154019ce-9cea-414e-9b5f-4317612184fb/instructions',
+  example:'Rp.: Aerosoli Ipratropii bromidi 20 mcg/dosis — 200 doses.\nD. S. Ингаляционно по 2 дозы 4 раза в сутки для поддерживающего лечения бронхоспазма при ХОБЛ. Отдельное время приёма в условии не задано.',
+  verify:[EX_AERO,/^(?:ipratropii bromidi|atrovent n|atroventi n)$/,/^(?:20 (?:мкг|mcg|µg|ug)|0\.02 (?:мг|mg))(?:[ /]*(?:доза|дозу|dose|dosis|actuation))?$/,/^(?:(?:n|no|№|numero) ?)?(?:200(?: (?:доза|доз|дозы|doses|dosis))?|1 (?:баллон|ингалятор)(?: 200 доз)?)$/,
+   EX_TWODOSE,EX_INH,/^(?:(?:4|четыре) (?:раза в (?:день|сутки)|раза в д|раза))$/,EX_TIME_NONE,
+   /^(?:(?:для |при |поддерживающая терапия |поддерживающее лечение |бронхоспазм при |при бронхоспазме при |для поддерживающего лечения бронхоспазма при )*)(?:хобл|хронической обструктивной болезни легких|хроническая обструктивная болезнь легких)$/]},
+ {id:'salbutamol',title:'Вентолин (сальбутамол)',prompt:'Учебный пример: профилактика бронхоспазма перед физической нагрузкой у взрослого. Выпиши один дозированный ингалятор на 200 доз.',
+  source:'https://assets.gskstatic.com/pharma/PM-PI_portal/Kazakhstan/ventolin_evohaler_kz_ru.pdf',
+  example:'Rp.: Aerosoli Salbutamoli 100 mcg/dosis — 200 doses.\nD. S. Ингаляционно, однократно по 2 дозы за 10–15 минут до физической нагрузки для профилактики бронхоспазма.',
+  verify:[EX_AERO,/^(?:salbutamoli|salbutamoli sulfatis|salbutamoli sulphatis|ventolin|ventolini)$/,/^(?:100 (?:мкг|mcg|µg|ug)|0\.1 (?:мг|mg))(?:[ /]*(?:доза|дозу|dose|dosis|actuation))?$/,/^(?:(?:n|no|№|numero) ?)?(?:200(?: (?:доза|доз|дозы|doses|dosis))?|1 (?:баллон|ингалятор)(?: 200 доз)?)$/,
+   /^(?:(?:по )?(?:2|две|два) (?:ингаляции|дозы|впрыска)(?: 200 мкг)?|200 мкг)$/,EX_INH,/^(?:однократно|разово|1 раз|один раз|один раз перед нагрузкой|по необходимости перед нагрузкой|однократно перед нагрузкой)$/,
+   /^(?:за )?(?:10[- ]15|10|15) (?:мин|минут) (?:до|перед) (?:(?:физической|физическую) )?(?:нагрузки|нагрузкой|нагрузку)$/,
+   /^(?:(?:для )?(?:профилактика|профилактики|предотвращение|предотвращения) (?:бронхоспазма|бронхоспазма физической нагрузки|бронхоспазма при физической нагрузке|бронхоспазма вызванного физической нагрузкой))$/]},
+ {id:'propranolol',title:'Анаприлин (пропранолол)',prompt:'Учебный пример: обычная начальная доза пропранолола при артериальной гипертензии у взрослого по указанной в разборе инструкции. Выпиши 30 таблеток.',
+  source:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52da1afc-7f1c-4893-ab84-8479dd939951',
+  example:'Rp.: Tab. Propranololi hydrochloridi 0,04 N. 30\nD. S. Внутрь по 1 таблетке (40 мг) два раза в сутки при артериальной гипертензии. Отдельное время не указано.',
+  verify:[EX_TABLET,/^(?:anaprilini|propranololi|propranololi hydrochloridi)$/,/^(?:a )?(?:0\.04(?: г| g)?|40 (?:мг|mg))$/,/^(?:(?:n|no|№|numero) ?)?30(?: (?:tab|таб|таблеток|таблетки))?$/,
+   /^(?:по )?(?:(?:1|одна|одной|одну) (?:таблетка|таблетке|таблетку|таб)|40 мг|1 (?:таблетка|таблетке|таблетку|таб) 40 мг)$/,EX_ORAL,
+   /^(?:(?:2|два) раза в (?:сутки|день)|дважды в (?:сутки|день)|каждые 12 (?:ч|часов))$/,
+   /^(?:не указано|не указан|не уточнено|не регламентировано|не оговорено|время не указано|время приема не указано|нет привязки ко времени|нет отдельного указания|без указания времени|время не регламентировано|утром и вечером|с интервалом 12 часов)$/,
+   /^(?:(?:при |для лечения |лечение )?(?:артериальная гипертензия|артериальной гипертензии|гипертензия|гипертензии|гипертония|гипертонии|аг|артериальная гипертония|артериальной гипертонии))$/]},
+];
+function exRxNorm(value,j){
+ let s=String(value??'').toLowerCase().replace(/№/g,'n ').normalize('NFKC').replace(/ё/g,'е').replace(/\u00ad/g,'').replace(/(\d),(\d)/g,'$1.$2').replace(/\.(?!\d)/g,' ').replace(/[^\p{L}\p{N}\s.№/+-]/gu,' ').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
+ // Use real Russian or Latin units; unlabelled non-decimal doses are not accepted.
+ s=s.replace(/(\d)(?=(?:мкг|мг|mcg|mg|таб|г)(?:\b|\s|$|\/))/g,'$1 ');
+ if(j===0)s=s.replace(/^rp ?[:.]? */,'');
+ return s;
 }
-function generateControlDictation(){
- if(controlFinalAttempt)return;
- const pool=getControlDictationPool();
- if(pool.length<40){const t=document.getElementById('controlDictationResults');if(t)t.innerHTML='<div class="control-dictation-empty">Недостаточно уникальных препаратов для двух вариантов по 20.</div>';return;}
- for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
- controlDictationVariants=[pool.slice(0,20),pool.slice(20,40)];controlDictationAttempt=null;renderControlDictationVariants();
-}
-function renderControlDictationVariants(){
- const t=document.getElementById('controlDictationResults');if(!t)return;
- if(!controlDictationVariants){t.innerHTML='<div class="control-dictation-empty">Нажми «Сформировать варианты», чтобы получить два списка по 20 препаратов.</div>';return;}
- if(controlDictationAttempt){renderControlDictationAttempt();return;}
- t.innerHTML='<div class="control-variants">'+controlDictationVariants.map((items,n)=>'<section class="control-variant"><h4>Вариант '+(n?'Б':'А')+' · 20 препаратов</h4><ol>'+items.map(x=>'<li>'+escapeHtml(x.name)+'</li>').join('')+'</ol><button class="control-action-btn control-start-variant" data-control-action="start-dictation" data-control-index="'+n+'">Выполнить вариант '+(n?'Б':'А')+'</button></section>').join('')+'</div><p class="control-dictation-foot">Студент видит препарат и самостоятельно вписывает раздел, затем группу/подгруппу. Эталон скрыт до сдачи.</p>';
-}
-function startControlDictation(n){if(controlFinalAttempt?.dictation)return;if(!controlDictationVariants||!controlDictationVariants[n])return;controlDictationAttempt={variant:n,answers:controlDictationVariants[n].map(()=>({section:'',group:''})),result:null};renderControlDictationAttempt();}
-function normalizeControlAnswer(v){
- return String(v||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[«»"'\u2018\u2019]/g,'').replace(/[.,;:()]/g,' ').replace(/[–—-]/g,' ').replace(/\s+/g,' ').trim();
-}
-function controlEditDistance(a,b){
- const p=Array.from({length:b.length+1},(_,i)=>i);
- for(let i=1;i<=a.length;i++){
-  let d=p[0];p[0]=i;
-  for(let j=1;j<=b.length;j++){
-   const old=p[j];
-   p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1));
-   d=old;
-  }
- }
- return p[b.length];
-}
-function controlCanonicalAnswer(value,kind){
- const valueNormalized=normalizeControlAnswer(value);
- const aliases={
-  section:{
-   'хм':'холиномиметики',
-   'холиномиметик':'холиномиметики',
-   'фос':'средства при отравлении фос',
-   'средства при отравлении фос':'средства при отравлении фос'
-  }
- };
- return aliases[kind]&&aliases[kind][valueNormalized]||valueNormalized;
-}
-function controlTextMatches(input,expected,kind){
- const actual=controlCanonicalAnswer(input,kind),target=controlCanonicalAnswer(expected,kind);
- if(!actual||!target)return false;
- if(actual===target)return true;
- // Допускаем только небольшое число опечаток; перестановка слов и пропуск части названия не считаются совпадением.
- const limit=target.length>=16?2:(target.length>=6?1:0);
- return limit>0&&Math.abs(actual.length-target.length)<=limit&&controlEditDistance(actual,target)<=limit;
-}
-function evaluateControlDictationAnswer(answer,paths){
- const s=String(answer.section||'').trim(),g=String(answer.group||'').trim();
- if(!s&&!g)return{status:'empty',label:'Не заполнено'};
- if(!s||!g)return{status:'partial',label:'Заполнены не все уровни'};
- const match=paths.find(p=>controlTextMatches(s,p.section,'section')&&controlTextMatches(g,p.group,'group'));
- if(match){
-  const exact=normalizeControlAnswer(s)===normalizeControlAnswer(match.section)&&normalizeControlAnswer(g)===normalizeControlAnswer(match.group);
-  const shortAlias=normalizeControlAnswer(s)==='хм'&&normalizeControlAnswer(match.section)==='холиномиметики';
-  return{status:exact||shortAlias?'correct':'typo',label:exact||shortAlias?'Верно':'Верно, с опечаткой'};
- }
- if(paths.some(p=>controlTextMatches(s,p.group,'group')&&controlTextMatches(g,p.section,'section')))return{status:'order',label:'Перепутаны местами раздел и группа/подгруппа'};
- const sm=paths.some(p=>controlTextMatches(s,p.section,'section'));
- const gm=paths.some(p=>controlTextMatches(g,p.group,'group'));
- if(sm&&!gm)return{status:'group',label:'Раздел верный, группа/подгруппа — нет'};
- if(gm&&!sm)return{status:'section',label:'Группа/подгруппа верная, раздел — нет'};
- return{status:'wrong',label:'Неверная классификация'};
-}
-function renderControlDictationAttempt(){
- const t=document.getElementById('controlDictationResults');if(!t||!controlDictationAttempt)return;
- const items=controlDictationVariants[controlDictationAttempt.variant],results=controlDictationAttempt.result;
- if(results){
-  const good=results.filter(x=>x.status==='correct'||x.status==='typo').length;
-  t.innerHTML='<div class="control-attempt-head"><h4>Результат · вариант '+(controlDictationAttempt.variant?'Б':'А')+'</h4><p>Зачтено: <strong>'+good+'/20</strong> · Опечатки: '+results.filter(x=>x.status==='typo').length+' · Ошибки классификации: '+(20-good)+'</p></div><div class="control-review-list">'+items.map((item,i)=>{const r=results[i],a=controlDictationAttempt.answers[i];return '<article class="control-review-item is-'+r.status+'"><div class="control-review-title">'+(i+1)+'. '+escapeHtml(item.name)+' <span>'+escapeHtml(r.label)+'</span></div><div class="control-review-answer">Твой ответ: '+escapeHtml(a.section||'—')+' → '+escapeHtml(a.group||'—')+'</div><div class="control-review-answer control-review-key">Эталон: '+item.paths.map(p=>escapeHtml(p.section)+' → '+escapeHtml(p.group)).join(' / ')+'</div></article>';}).join('')+'</div><div class="control-attempt-actions"><button class="control-action-btn" data-control-action="dictation-to-variants">К вариантам</button><button class="control-action-btn control-secondary-btn" data-control-action="restart-dictation">Пройти заново</button></div>';return;
- }
- t.innerHTML='<div class="control-attempt-head"><h4>Вариант '+(controlDictationAttempt.variant?'Б':'А')+' · заполнение классификации</h4><p>Для каждого препарата укажи сначала раздел, затем группу/подгруппу. Эталон не показывается.</p></div><div class="control-answer-list">'+items.map((item,i)=>{const a=controlDictationAttempt.answers[i];return '<article class="control-answer-row"><div class="control-answer-drug">'+(i+1)+'. '+escapeHtml(item.name)+'</div><label>Раздел<input type="text" autocomplete="off" value="'+escapeHtml(a.section)+'" placeholder="Например, Холиномиметики" data-control-input="1" data-control-index="'+i+'" data-control-field="section"></label><label>Группа / подгруппа<input type="text" autocomplete="off" value="'+escapeHtml(a.group)+'" placeholder="Название по классификации" data-control-input="1" data-control-index="'+i+'" data-control-field="group"></label></article>';}).join('')+'</div><div class="control-submit-row"><button class="control-action-btn" data-control-action="submit-dictation">Проверить ответы</button><button class="control-action-btn control-secondary-btn" data-control-action="dictation-to-variants">Отмена</button></div>';
-}
-function updateControlDictationAnswer(i,field,value){if(!controlDictationAttempt||controlDictationAttempt.result||!controlDictationAttempt.answers[i])return;controlDictationAttempt.answers[i][field]=value;}
-function submitControlDictation(){
- if(!controlDictationAttempt||controlDictationAttempt.result||controlFinalAttempt?.dictation)return;
- const items=controlDictationVariants[controlDictationAttempt.variant];
- controlDictationAttempt.result=items.map((x,i)=>evaluateControlDictationAnswer(controlDictationAttempt.answers[i],x.paths));
- if(controlFinalAttempt){
- const good=controlDictationAttempt.result.filter(x=>x.status==='correct'||x.status==='typo').length;
- controlFinalAttempt.dictation={earned:good,possible:20,note:'Правильных классификаций: '+good+' из 20.'};
- }
- renderControlDictationAttempt();refreshControlFinalAttempt();
-}
+function exRxGrade(r,answers){return r.verify.map((pattern,j)=>pattern.test(exRxNorm(answers?.[j],j)));}
 
-let controlClassificationAttempt=null;
-let controlClassificationLastSection=null;
-let controlClassificationLastGroup=null;
-const CONTROL_FINAL_ONE_SECTIONS=new Set([
- 'Холиномиметики','Средства при отравлении ФОС','Холиноблокаторы',
- 'Миорелаксанты','Адреномиметики','Адреноблокаторы'
-]);
-function startControlClassification(){
- if(controlFinalAttempt?.classification)return;
- // Не разрешаем незаметно сбросить незавершённую попытку верхней кнопкой.
- if(controlClassificationAttempt&&!controlClassificationAttempt.finished){
-  renderControlClassification();return;
- }
- const pool=GROUPS.filter(g=>CONTROL_FINAL_ONE_SECTIONS.has(g.section)&&g.group&&Array.isArray(g.drugs)&&g.drugs.length);
- const sections=[...new Set(pool.map(g=>g.section))];
- if(!sections.length)return;
- const eligible=sections.filter(s=>s!==controlClassificationLastSection);
- const sectionChoices=eligible.length?eligible:sections;
- const section=sectionChoices[Math.floor(Math.random()*sectionChoices.length)];
- const groupChoices=pool.filter(g=>g.section===section&&
-  (pool.length===1||g.section+'|'+g.group!==controlClassificationLastGroup));
- const candidates=groupChoices.length?groupChoices:pool.filter(g=>g.section===section);
- const selected=candidates[Math.floor(Math.random()*candidates.length)];
- controlClassificationLastSection=selected.section;
- controlClassificationLastGroup=selected.section+'|'+selected.group;
- controlClassificationAttempt={
-  item:{section:selected.section,group:selected.group,drugs:[...selected.drugs]},
-  answer:'',result:null,finished:false
- };
- renderControlClassification();
-}
-function renderControlClassification(){
- const root=document.getElementById('controlClassificationResults');
- const a=controlClassificationAttempt;
- if(!root)return;
- if(!a){root.innerHTML='<div class="control-dictation-empty">Одна попытка — одна случайная группа из тем Итога 2. Ответ проверяется один раз, после завершения показывается результат.</div>';return;}
- if(a.finished){renderControlClassificationReport();return;}
- const item=a.item;
- root.innerHTML='<div class="control-classification-step">'+
-  '<div class="control-classification-progress"><span>Задание 1 из 1</span><span>Ответ ещё не сдан</span></div>'+
-  '<div class="control-classification-track"><span style="width:0%"></span></div>'+
-  '<div class="control-classification-section">'+escapeHtml(item.section)+'</div>'+
-  '<div class="control-classification-group">'+escapeHtml(item.group)+'</div>'+
-  '<div class="control-classification-hint">Перечисли препараты этой группы через запятую. Порядок не важен. Проверка завершит попытку.</div>'+
-  '<textarea class="control-classification-input" id="controlClassificationInput" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Введи названия препаратов через запятую">'+escapeHtml(a.answer)+'</textarea>'+
-  '<div class="control-classification-actions">'+
-  '<button class="control-action-btn" type="button" data-control-action="check-classification">Завершить и проверить</button>'+
-  '<button class="control-action-btn control-secondary-btn" type="button" data-control-action="cancel-classification">Выйти без результата</button>'+
-  '</div></div>';
-}
-function checkControlClassification(){
- const a=controlClassificationAttempt;if(!a||a.finished)return;
- const field=document.getElementById('controlClassificationInput');if(!field)return;
- a.answer=field.value;
- a.result=classifyCheck(a.answer,a.item.drugs);
- a.finished=true;
- if(controlFinalAttempt){
-  controlFinalAttempt.classification={earned:Math.max(0,a.result.correct-a.result.extra.length),possible:a.result.total,note:a.item.section+' → '+a.item.group+'. Пропущено: '+(a.result.missed.join(', ')||'нет')+'. Лишнее: '+(a.result.extra.join(', ')||'нет')};
- }
- renderControlClassification();refreshControlFinalAttempt();
-}
-function nextControlClassification(){
- // Совместимость со старой разметкой: больше нет перехода по 229 группам.
- renderControlClassification();
-}
-function renderControlClassificationReport(){
- const root=document.getElementById('controlClassificationResults'),a=controlClassificationAttempt;
- if(!root||!a||!a.result)return;
- const r=a.result,item=a.item;
- const pct=r.total?Math.round(r.correct/r.total*100):0;
- const perfect=r.correct===r.total&&r.extra.length===0;
- root.innerHTML='<div class="control-classification-report"><h4>Классификация завершена</h4>'+
-  '<p><strong>'+pct+'%</strong> · Верно: '+r.correct+' из '+r.total+' · '+(perfect?'Группа заполнена без ошибок':'Есть пропуски или лишние препараты')+'</p>'+
-  '<p><strong>'+escapeHtml(item.section)+' → '+escapeHtml(item.group)+'</strong></p>'+
-  '<p>Твой ответ: '+(a.answer.trim()?escapeHtml(a.answer):'—')+'</p>'+
-  (r.matched.length?'<div class="ok">Верно: '+r.matched.map(escapeHtml).join(', ')+'</div>':'')+
-  (r.missed.length?'<div class="miss">Пропущено: '+r.missed.map(escapeHtml).join(', ')+'</div>':'')+
-  (r.extra.length?'<div class="extra">Лишнее: '+r.extra.map(escapeHtml).join(', ')+'</div>':'')+
-  '<p>Эталон: '+item.drugs.map(escapeHtml).join(', ')+'</p>'+
-  '<div class="control-classification-actions"><button class="control-action-btn" type="button" data-control-action="start-classification">Новая попытка</button>'+
-  '<button class="control-action-btn control-secondary-btn" type="button" data-control-action="cancel-classification">К заданиям Итога 2</button></div></div>';
-}
-function cancelControlClassification(){if(controlFinalAttempt)return;controlClassificationAttempt=null;renderControlClassification();}
-const CONTROL_SYNAPSE_PARTS=[
-{id:'vesicle',name:'Синаптическая везикула',symbol:'◉',target:'vesicle',explain:'Везикула находится внутри пресинаптического окончания.'},
-{id:'ca',name:'Потенциалзависимый Ca²⁺-канал',symbol:'▥',target:'ca',explain:'Канал расположен в пресинаптической мембране.'},
-{id:'ach',name:'Ацетилхолин (АХ)',symbol:'●',target:'ach',explain:'Ацетилхолин находится в синаптической щели после выделения.'},
-{id:'ache',name:'Ацетилхолинэстераза (АХЭ)',symbol:'✳',target:'ache',explain:'Ацетилхолинэстераза располагается в синаптической щели.'},
-{id:'m',name:'М-холинорецептор',symbol:'M',target:'m',explain:'М-холинорецептор расположен на постсинаптической мембране.'},
-{id:'n',name:'Н-холинорецептор',symbol:'N',target:'n',explain:'Н-холинорецептор расположен на постсинаптической мембране.'}];
-let controlSynapsePuzzle=null,controlSynapseSelected=null,controlSynapseDragging=null,controlCaseActive=false;
-function startControlSynapsePuzzle(){if(controlFinalAttempt?.synapse)return;const ids=CONTROL_SYNAPSE_PARTS.map(x=>x.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}controlSynapsePuzzle={ids,placements:{},checked:false};controlSynapseSelected=null;renderControlSynapsePuzzle();}
-function selectControlSynapsePart(id){if(!controlSynapsePuzzle||controlSynapsePuzzle.checked||controlSynapsePuzzle.placements[id])return;controlSynapseSelected=controlSynapseSelected===id?null:id;renderControlSynapsePuzzle();}
-function placeControlSynapsePart(target){const p=controlSynapsePuzzle;if(!p||p.checked||!controlSynapseSelected||Object.values(p.placements).includes(target))return;p.placements[controlSynapseSelected]=target;controlSynapseSelected=null;renderControlSynapsePuzzle();}
-function dropControlSynapsePart(event,target){event.preventDefault();const id=controlSynapseDragging;controlSynapseDragging=null;const p=controlSynapsePuzzle;if(!id||!p||p.checked||p.placements[id]||Object.values(p.placements).includes(target))return;p.placements[id]=target;controlSynapseSelected=null;renderControlSynapsePuzzle();}
-function renderControlSynapsePuzzle(){
-const root=document.getElementById('controlSynapseResults'),p=controlSynapsePuzzle;if(!root)return;if(!p){root.innerHTML='<div class="control-dictation-empty">Нажми «Начать сборку», чтобы восстановить рисунок синапса.</div>';return;}
-const ids=['vesicle','ca','ach','ache','m','n'];
-const targets=ids.map((id,i)=>{const placed=Object.keys(p.placements).find(key=>p.placements[key]===id),item=CONTROL_SYNAPSE_PARTS.find(x=>x.id===placed),correct=item&&item.target===id,cls=placed?(p.checked?(correct?'is-correct':'is-wrong'):'is-filled'):'';return '<button type="button" class="control-synapse-target '+cls+'" data-target="'+id+'" onclick="placeControlSynapsePart(\''+id+'\')" ondragover="event.preventDefault()" ondrop="dropControlSynapsePart(event,\''+id+'\')" aria-label="Позиция '+(i+1)+'">'+(item?'<span class="target-symbol">'+item.symbol+'</span>':String(i+1))+(p.checked&&item?'<small>'+item.name+'</small>':'')+'</button>';}).join('');
-const pieces=p.ids.map(id=>{const x=CONTROL_SYNAPSE_PARTS.find(y=>y.id===id),placed=Object.prototype.hasOwnProperty.call(p.placements,id);return '<button type="button" draggable="true" class="control-synapse-part '+(controlSynapseSelected===id?'is-selected':'')+'" '+(placed||p.checked?'disabled':'')+' ondragstart="controlSynapseDragging=\''+id+'\'" onclick="selectControlSynapsePart(\''+id+'\')"><span class="part-symbol">'+x.symbol+'</span><span>'+x.name+'</span></button>';}).join('');
-let result='';if(p.checked){const n=CONTROL_SYNAPSE_PARTS.filter(x=>p.placements[x.id]===x.target).length;result='<div class="control-synapse-result"><b>'+n+' из 6 элементов расположены правильно.</b><p>'+CONTROL_SYNAPSE_PARTS.map(x=>'<span class="'+(p.placements[x.id]===x.target?'ok':'miss')+'">'+x.name+': '+x.explain+'</span>').join('<br>')+'</p><div class="control-classification-actions"><button class="control-action-btn" onclick="startControlSynapsePuzzle()">Собрать заново</button></div></div>';}else{result='<div class="control-classification-actions"><button class="control-action-btn" onclick="checkControlSynapsePuzzle()" '+(Object.keys(p.placements).length!==6?'disabled':'')+'>Проверить рисунок</button><button class="control-action-btn control-secondary-btn" onclick="startControlSynapsePuzzle()">Сбросить</button></div>';}
-root.innerHTML=`<p class="control-synapse-intro">Перетащи каждый элемент на соответствующее место рисунка. На телефоне коснись элемента внизу, затем нужной пронумерованной позиции на схеме.</p><div class="control-synapse-canvas" aria-label="Схематичный рисунок холинергического синапса"><svg viewBox="0 0 760 430" role="img" aria-label="Подробная схема холинергического синапса: пресинаптическое окончание с везикулами и кальциевым каналом, синаптическая щель с ацетилхолином и ацетилхолинэстеразой, постсинаптическая мембрана с холинорецепторами">
-<defs>
- <linearGradient id="synPre" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9e9df"/><stop offset="1" stop-color="#83b9ad"/></linearGradient>
- <linearGradient id="synPost" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8cbed"/><stop offset="1" stop-color="#a998d1"/></linearGradient>
- <radialGradient id="synVesicle"><stop offset="0" stop-color="#f2eaff"/><stop offset=".65" stop-color="#aa94d5"/><stop offset="1" stop-color="#69558f"/></radialGradient>
- <radialGradient id="synAch"><stop offset="0" stop-color="#ffdce7"/><stop offset="1" stop-color="#e85d89"/></radialGradient>
- <filter id="synShadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".2"/></filter>
- <pattern id="synMembraneDots" width="18" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="3" fill="#397e72"/><circle cx="13" cy="9" r="3" fill="#397e72"/></pattern>
-</defs>
-<!-- Объём пресинаптического окончания -->
-<path d="M105 8H655Q680 8 680 35V145Q680 174 650 190Q380 225 110 190Q80 174 80 145V35Q80 8 105 8Z" fill="url(#synPre)" fill-opacity=".68" stroke="#57998c" stroke-width="5" filter="url(#synShadow)"/>
-<path d="M100 42Q380 22 660 42M100 58Q380 38 660 58" fill="none" stroke="#e9fff8" stroke-width="2" opacity=".5"/>
-<!-- Внутриклеточные структуры: митохондрия и цитоскелет -->
-<g transform="translate(555 75) rotate(-12)" filter="url(#synShadow)"><ellipse rx="48" ry="21" fill="#e7a66f" stroke="#a76a42" stroke-width="3"/><path d="M-34 0q12 -17 22 0t22 0t22 0" fill="none" stroke="#9b5c3c" stroke-width="3"/></g>
-<g stroke="#659b90" stroke-width="3" stroke-dasharray="7 7" opacity=".65"><path d="M135 145Q260 112 370 150T620 145"/><path d="M155 165Q270 135 380 165T610 160"/></g>
-<!-- Синаптические везикулы -->
-<g filter="url(#synShadow)"><circle cx="235" cy="112" r="28" fill="url(#synVesicle)" stroke="#66558e" stroke-width="3"/><circle cx="235" cy="112" r="19" fill="none" stroke="#f5edff" stroke-width="2"/><circle cx="385" cy="88" r="27" fill="url(#synVesicle)" stroke="#66558e" stroke-width="3"/><circle cx="385" cy="88" r="18" fill="none" stroke="#f5edff" stroke-width="2"/><circle cx="525" cy="125" r="26" fill="url(#synVesicle)" stroke="#66558e" stroke-width="3"/><circle cx="525" cy="125" r="17" fill="none" stroke="#f5edff" stroke-width="2"/></g>
-<g fill="#f8e6ff" stroke="#8d78b6" stroke-width="1.5"><circle cx="225" cy="105" r="4"/><circle cx="242" cy="117" r="4"/><circle cx="378" cy="82" r="4"/><circle cx="393" cy="96" r="4"/><circle cx="519" cy="119" r="4"/><circle cx="532" cy="130" r="4"/></g>
-<!-- Пресинаптическая мембрана и потенциалзависимый Ca-канал -->
-<path d="M80 185Q380 220 680 185" fill="none" stroke="#397e72" stroke-width="11" stroke-linecap="round"/>
-<path d="M80 178Q380 213 680 178" fill="none" stroke="#d7fff2" stroke-width="3" stroke-linecap="round"/>
-<g transform="translate(440 190)" filter="url(#synShadow)"><path d="M-15 -23Q-29 -8 -18 15L-8 23H8L18 15Q29 -8 15 -23Z" fill="#8d78c9" stroke="#55478e" stroke-width="3"/><path d="M0 -19V19" stroke="#f1eaff" stroke-width="5" stroke-linecap="round"/><path d="M-5 -4L0 4L5 -4" fill="none" stroke="#55478e" stroke-width="2"/></g>
-<g fill="#e78aab" stroke="#b84e78" stroke-width="1.5"><circle cx="425" cy="156" r="6"/><circle cx="446" cy="145" r="6"/><circle cx="458" cy="164" r="6"/></g>
-<!-- Синаптическая щель -->
-<path d="M80 220Q380 255 680 220L680 310Q380 335 80 310Z" fill="#f4eaf2" fill-opacity=".55" stroke="#d1b8cf" stroke-width="1.5" stroke-dasharray="5 6"/>
-<!-- Ацетилхолин в щели -->
-<g fill="url(#synAch)" stroke="#c84d79" stroke-width="1.5" filter="url(#synShadow)"><circle cx="310" cy="265" r="8"/><circle cx="335" cy="286" r="7"/><circle cx="360" cy="250" r="7"/><circle cx="385" cy="280" r="8"/><circle cx="410" cy="255" r="6"/><circle cx="435" cy="290" r="7"/></g>
-<!-- Ацетилхолинэстераза: стилизованный фермент -->
-<g transform="translate(500 275)" filter="url(#synShadow)"><path d="M-23 -10Q-18 -28 0 -22Q17 -31 25 -12Q36 2 19 15Q12 30 -5 22Q-25 27 -29 8Q-35 -3 -23 -10Z" fill="#f2bd60" stroke="#b77a26" stroke-width="3"/><path d="M-13 -2Q0 -15 14 -1Q2 12 -13 -2Z" fill="none" stroke="#a96b20" stroke-width="3"/></g>
-<!-- Постсинаптическая мембрана с двойным контуром -->
-<path d="M70 350Q380 315 690 350" fill="none" stroke="#8f78bd" stroke-width="13" stroke-linecap="round"/>
-<path d="M70 368Q380 333 690 368" fill="none" stroke="#cfc1eb" stroke-width="8" stroke-linecap="round"/>
-<path d="M70 350Q380 315 690 350" fill="none" stroke="#f6efff" stroke-width="2" stroke-linecap="round"/>
-<!-- Рецепторные белки -->
-<g filter="url(#synShadow)"><path d="M260 347V321Q260 304 274 304Q288 304 288 321V347" fill="#b58be3" stroke="#704ca5" stroke-width="4"/><path d="M465 343V319Q465 300 480 300Q495 300 495 319V343" fill="#65cda8" stroke="#258568" stroke-width="4"/><path d="M268 313q6 -12 12 0M474 309q6 -12 12 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>
-<!-- Нижняя часть клетки -->
-<path d="M75 375Q380 340 685 375V430H75Z" fill="url(#synPost)" fill-opacity=".35"/>
-<g fill="#8b77b4" opacity=".5"><circle cx="160" cy="399" r="3"/><circle cx="190" cy="410" r="4"/><circle cx="560" cy="400" r="3"/><circle cx="600" cy="412" r="4"/></g>
-<!-- Подписи анатомических областей -->
-<g font-family="Arial,sans-serif" font-weight="700" text-anchor="middle"><text x="380" y="24" fill="#286b60" font-size="16">ПРЕСИНАПТИЧЕСКОЕ ОКОНЧАНИЕ</text><text x="380" y="242" fill="#876d83" font-size="15">СИНАПТИЧЕСКАЯ ЩЕЛЬ</text><text x="380" y="419" fill="#705b98" font-size="15">ПОСТСИНАПТИЧЕСКАЯ КЛЕТКА</text></g>
-</svg>${targets}</div><div class="control-synapse-parts">${pieces}</div><div class="control-synapse-hint">${controlSynapseSelected?'Выбран элемент. Теперь нажми на нужную позицию рисунка.':'Каждая позиция на рисунке предназначена для одного элемента.'}</div>${result}`;
-}
-function checkControlSynapsePuzzle(){
- if(!controlSynapsePuzzle||controlSynapsePuzzle.checked||Object.keys(controlSynapsePuzzle.placements).length!==6)return;
- controlSynapsePuzzle.checked=true;controlSynapseSelected=null;
- if(controlFinalAttempt){
- const good=CONTROL_SYNAPSE_PARTS.filter(x=>controlSynapsePuzzle.placements[x.id]===x.target).length;
- controlFinalAttempt.synapse={earned:good,possible:6,note:'Верно расположено элементов: '+good+' из 6.'};
- }
- renderControlSynapsePuzzle();refreshControlFinalAttempt();
-}
-function startControlCase(){if(controlFinalAttempt?.caseResult)return;if(controlFinalAttempt){controlFinalAttempt.caseCorrect=0;controlFinalAttempt.caseTotal=0;}controlCaseActive=true;state.caseState={caseId:'case_oxybutynin',nodeId:CASES.case_oxybutynin.start,pendingAnswer:null};renderCaseNode();addControlCaseBackButton();}
-function addControlCaseBackButton(){if(controlCaseActive)screenEl.insertAdjacentHTML('afterbegin','<button class="control-case-back" onclick="exitControlCase()">← К заданиям Итога 2</button>');}
-function exitControlCase(){controlCaseActive=false;state.caseState=null;screenEl.innerHTML=renderControlFinalTwo();renderControlDictationVariants();renderControlClassification();renderControlSynapsePuzzle();renderControlFinalAttempt();}
+const EX_KEY='pharm_control_final2_v1';
+const EX_LABELS=['Диктант · 20 препаратов','Рецепты · 4 препарата','Перечисление препаратов','Сборка синапса','Клиническая задача'];
+const EX_SIG_LABELS=['Разовая доза','Как применять','Как часто','Когда применять','Для чего или при каком состоянии'];
+const EX_RX_LABELS=['Лекарственная форма на латыни','Название препарата на латыни','Концентрация или дозировка','Сколько выдать'];
+const EX_PUZZLE=[
+ {id:'vesicle',name:'Синаптическая везикула',symbol:'◉',explain:'Везикулы располагаются внутри окончания мотонейрона.'},
+ {id:'ca',name:'Потенциалзависимый Ca²⁺-канал',symbol:'▥',explain:'Канал находится в пресинаптической мембране.'},
+ {id:'ach',name:'Ацетилхолин (АХ)',symbol:'●',explain:'После выделения АХ проходит через синаптическую щель к концевой пластинке.'},
+ {id:'ache',name:'Ацетилхолинэстераза (АХЭ)',symbol:'✳',explain:'На нервно-мышечном синапсе фермент связан с базальной пластинкой синаптической щели.'},
+ {id:'fold',name:'Складка концевой пластинки',symbol:'∪',explain:'На постсинаптической стороне мембрана мышечного волокна образует складки.'},
+ {id:'n',name:'Нₘ-холинорецептор',symbol:'Nₘ',explain:'Нₘ-рецепторы расположены у устьев складок концевой пластинки.'}
+];
+const EX_CASES=['case_oxybutynin','case_tiotropium'];
 let controlView='list';
-function openControlFinal(number){
- controlView='final'+number;
- if(number===2){
-  controlCaseActive=false;if(!controlFinalAttempt){controlSynapsePuzzle=null;controlClassificationAttempt=null;}
-  screenEl.innerHTML=renderControlFinalTwo();
-  renderControlDictationVariants();renderControlClassification();renderControlSynapsePuzzle();renderControlFinalAttempt();
- }
+let exCurrent=null,exPending='',exSelected='',exDragging='';
+const exEsc=v=>escapeHtml(String(v??''));
+function exShuffle(input){
+ const a=input.slice();
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+ return a;
 }
-function backToControlList(){
- controlView='list';
- screenEl.innerHTML=renderControl();
+function exNorm(v){
+ return String(v??'').toLowerCase().normalize('NFKC').replace(/ё/g,'е').replace(/\u00ad/g,'').replace(/α|альфа/g,' альфа ').replace(/β|бета/g,' бета ')
+ .replace(/(альфа|бета)\s+(\d)/g,'$1$2').replace(/(?<=[а-я])m\b/g,'м').replace(/[–—/.,;:()«»\[\]'"-]/g,' ').replace(/\s+/g,' ').trim();
+}
+function exDist(a,b){
+ const row=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  let prev=row[0];row[0]=i;
+  for(let j=1;j<=b.length;j++){const cur=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=cur;}
+ }
+ return row[b.length];
+}
+function exWordFit(a,b){
+ if(a===b)return true;
+ if(a.length<6||b.length<6||/\d/.test(a+b))return false;
+ if(/^(?:не|ультра|частич|коротко|длитель|централ|перифер)/.exec(a)?.[0]!==/^(?:не|ультра|частич|коротко|длитель|централ|перифер)/.exec(b)?.[0])return false;
+ if(Math.abs(a.length-b.length)>1)return false;
+ if(exDist(a,b)===1)return true;
+ if(a.length!==b.length)return false;
+ const i=[...a].findIndex((c,j)=>c!==b[j]);
+ return i>=0&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
+}
+function exPhrase(input,expected){
+ const a=exNorm(input),b=exNorm(expected);if(!a||!b)return false;if(a===b)return true;
+ const us=a.split(' '),ks=b.split(' ');if(us.length!==ks.length||us.length>20)return false;
+ let budget=2;
+ for(const word of ks){const i=us.indexOf(word);if(i>=0)us.splice(i,1);else if(--budget<0)return false;else{
+  const k=us.findIndex(x=>exWordFit(x,word)&&!ks.includes(x));
+  if(k<0)return false;us.splice(k,1);
+ }}
+ return true;
+}
+const exPool=(()=>{
+ const map=new Map();
+ EX_GROUPS.forEach((g,i)=>g.drugs.forEach(d=>{const a=map.get(d.drug)||[];a.push(i);map.set(d.drug,a)}));
+ return map;
+})();
+function exSecNames(i,g){
+ const ordinary=[EX_SECTIONS[i][0],...EX_SECTIONS[i][1]],title=EX_GROUPS[g].title;
+ if(/^оиХЭ/.test(title))ordinary.push('средства влияющие на холинэстеразу','непрямые холиномиметики');
+ if(/^(?:Деполяризующие|Недеполяризующие)/.test(title))ordinary.push('Холиноблокаторы','ХБ','Н-холиноблокаторы','Н-ХБ');
+ if(title==='Симпатомиметики')ordinary.push('Симпатомиметики','Симпатомиметические средства');
+ if(title==='Симпатолитические средства')ordinary.push('Симпатолитики','Симпатолитические средства');
+ return ordinary;
+}
+const exGroupNames=i=>[EX_GROUPS[i].title,...EX_GROUPS[i].aliases];
+function exPath(name){
+ return (exPool.get(name)||[]).map(i=>EX_SECTIONS[EX_GROUPS[i].sec][0]+' → '+EX_GROUPS[i].title).join(' / ');
+}
+function exDictGrade(name,ans){
+ const a=ans?.[0]||'',b=ans?.[1]||'';
+ for(const i of exPool.get(name)||[]){
+  const s=exSecNames(EX_GROUPS[i].sec,i),g=exGroupNames(i);
+  if((s.some(x=>exPhrase(a,x))&&g.some(x=>exPhrase(b,x)))||(s.some(x=>exPhrase(b,x))&&g.some(x=>exPhrase(a,x))))return true;
+ }
+ return false;
+}
+function exDrawVariants(){
+ // Четыре макротемы по пять препаратов; в начальных двух блоках резервируем ФОС и миорелаксанты.
+ // Оба варианта имеют разные наборы, а намеренные повторы между классификационными путями сохранены.
+ const macro=[[0,1],[2,3],[4],[5]], used=new Set();
+ return [0,1].map(v=>exShuffle(macro.flatMap((secs,i)=>{
+  const raw=exShuffle([...exPool.keys()].filter(name=>exPool.get(name).some(k=>secs.includes(EX_GROUPS[k].sec))));
+  const found=[];const add=n=>{if(n&&!found.includes(n))found.push(n);};
+  if(i<2)add(raw.find(n=>!used.has(n)&&exPool.get(n).some(k=>EX_GROUPS[k].sec===secs[1]))||raw.find(n=>exPool.get(n).some(k=>EX_GROUPS[k].sec===secs[1])));
+  for(const name of raw.filter(n=>!used.has(n)).concat(raw))if(found.length<5)add(name);
+  if(found.length!==5)throw new Error('В теме недостаточно препаратов для диктанта.');
+  found.forEach(name=>used.add(name));return found;
+ })));
+}
+function exListing(text,g){
+ const tokens=String(text||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).slice(0,100);
+ const found=new Set(),extra=[];
+ for(const a of tokens){
+  const k=g.drugs.findIndex(d=>[d.drug,...d.brands].some(b=>exNorm(a)===exNorm(b)||exWordFit(exNorm(a),exNorm(b))));
+  if(k>=0)found.add(k);else if(!extra.some(e=>exNorm(e)===exNorm(a)))extra.push(a);
+ }
+ return {earned:Math.max(0,found.size-extra.length),possible:g.drugs.length,
+  missed:g.drugs.filter((_,i)=>!found.has(i)).map(d=>d.drug),extra};
+}
+function exSnapshot(){
+ try{const a=JSON.parse(localStorage.getItem(EX_KEY)||'null');
+  if(!a||a.v!==1||!['А','Б'].includes(a.variant)||!Number.isInteger(a.stage)||a.stage<0||a.stage>5||!Array.isArray(a.items)||a.items.length!==20||a.items.some(n=>!exPool.has(n))||!EX_GROUPS[a.group]||!EX_CASES.includes(a.caseId)||!Array.isArray(a.scores)||a.scores.length!==a.stage||!Array.isArray(a.rx)||a.rx.length!==4||!Array.isArray(a.caseOrder)||!a.places)return null;
+  return a;
+ }catch{return null;}
+}
+function exSave(){try{localStorage.setItem(EX_KEY,JSON.stringify(exCurrent));}catch{}}
+function exDraft(){return exCurrent||(exCurrent=exSnapshot());}
+function exCaseNodes(id){const c=CASES[id];return Object.values(c.nodes).filter(n=>!n.isEnd);}
+function exStart(v){
+ if(exDraft()&&exCurrent.stage<5){exRender();return;}
+ const last=exCurrent,variants=exDrawVariants();
+ const common=EX_GROUPS.map((a,i)=>[a,i]).filter(([a,i])=>a.drugs.length>=2&&i!==last?.group);
+ const group=exShuffle(common)[0][1],caseId=EX_CASES.find(k=>k!==last?.caseId)||EX_CASES[0];
+ exCurrent={v:1,variant:v?'Б':'А',items:variants[v],group,caseId,stage:0,scores:[],
+  dict:Object.create(null),rx:EX_RX.map(()=>Array(9).fill('')),list:'',places:{},order:exShuffle(EX_PUZZLE.map(x=>x.id)),
+  caseAnswers:[],caseOrder:exCaseNodes(caseId).map(n=>exShuffle(n.options.map((_,j)=>j))),why:''};
+ exPending=exSelected='';exSave();exRender(true);
+}
+function exBtn(action,label,opt=''){
+ return '<button type="button" class="control-action-btn" data-ex-action="'+action+'" '+opt+'>'+exEsc(label)+'</button>';
+}
+function exSecondary(action,label,opt=''){
+ return '<button type="button" class="control-action-btn control-secondary-btn" data-ex-action="'+action+'" '+opt+'>'+exEsc(label)+'</button>';
 }
 function renderControl(){
- return `
-  <div class="control-page">
-   <section class="control-hero">
-    <div class="control-hero-icon">📋</div>
-    <div class="control-kicker">ИТОГОВАЯ ПОДГОТОВКА</div>
-    <h2>Контроль знаний</h2>
-    <p>Выбери итоговое занятие. Каждое занятие будет открываться отдельно и включать собственные задания.</p>
-   </section>
-   <button class="control-final-card" type="button" data-control-action="open-final" data-control-number="2">
-    <span class="control-final-card-icon">②</span>
-    <span class="control-final-card-copy"><strong>Итог 2</strong><small>Второе итоговое занятие · диктант, рецепты, классификация и практические задания</small></span>
-    <span class="control-final-card-arrow" aria-hidden="true">→</span>
-   </button>
-   <div class="control-note"><strong>Другие итоговые занятия</strong><p>Новые разделы будут добавляться сюда по мере подготовки материалов.</p></div>
-  </div>`;
+ const a=exDraft();
+ return '<div class="control-page"><section class="control-hero"><div class="control-hero-icon">📋</div><div class="control-kicker">ИТОГОВАЯ ПОДГОТОВКА</div><h2>Контроль знаний</h2><p>Пробная работа в формате кафедрального занятия.</p></section>'+
+ '<button class="control-final-card" type="button" data-ex-action="open"><span class="control-final-card-icon">②</span><span class="control-final-card-copy"><strong>Итог 2</strong><small>Диктант, четыре рецепта, перечисление, схема, клиническая задача'+(a&&a.stage<5?' · попытка сохранена':'')+'</small></span><span class="control-final-card-arrow" aria-hidden="true">→</span></button></div>';
 }
-function renderControlFinalTwo(){
- return `
-  <div class="control-page">
-   <button class="control-back-btn" type="button" data-control-action="back-list">← Все итоговые занятия</button>
-   <section class="control-hero">
-    <div class="control-hero-icon">📋</div>
-    <div class="control-kicker">КАФЕДРАЛЬНЫЙ ФОРМАТ · ВТОРОЕ ИТОГОВОЕ</div>
-    <h2>Итог 2</h2>
-    <p>Второе итоговое занятие. Диктант включает препараты из всех изучаемых тем.</p>
-    <div class="control-facts"><span>6 разделов</span><span>20 препаратов в варианте</span><span>Автоматическая проверка</span></div>
-   </section>
-   <section class="control-classification" id="controlFinalAttempt"></section>
-   <section class="control-dictation">
-    <div class="control-dictation-head">
-     <div><h3>Диктант препаратов</h3><p>Два варианта по 20 препаратов. Студент видит название препарата и самостоятельно вписывает раздел и группу/подгруппу. Сайт проверяет структуру ответа, последовательность, сокращения и опечатки.</p></div>
-     <button class="control-action-btn" type="button" data-control-action="generate-dictation">Сформировать варианты</button>
-    </div>
-    <div id="controlDictationResults"></div>
-   </section>
-   <section class="control-classification">
-    <div class="control-classification-head">
-     <div><h3>Классификация</h3><p>В каждой попытке случайно выбирается одна группа из тем Итога 2. Перечисли препараты и получи результат после единственной проверки.</p></div>
-     <button class="control-action-btn" type="button" data-control-action="start-classification">Начать классификацию</button>
-    </div>
-    <div id="controlClassificationResults"></div>
-   </section>
-   <section class="control-classification">
-    <div class="control-classification-head"><div><h3>Схема / рисунок</h3><p>Восстанови рисунок холинергического синапса: сопоставь каждый структурный элемент с его точным местом на схеме.</p></div><button class="control-action-btn" type="button" onclick="startControlSynapsePuzzle()">Начать сборку</button></div>
-    <div id="controlSynapseResults"><div class="control-dictation-empty">Нажми «Начать сборку», чтобы разместить элементы синапса.</div></div>
-   </section>
-   <section class="control-classification">
-    <div class="control-classification-head"><div><h3>Клиническая задача</h3><p>Используется существующий на сайте кейс «Задержка мочи на фоне М-холиноблокатора» без изменения сценария.</p></div><button class="control-action-btn" type="button" onclick="startControlCase()">Начать задачу</button></div>
-   </section>
-  </div>`;
+function exInput(label,kind,i,j,value,max=160){
+ const common='autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="'+max+'" data-ex-input="'+kind+'" data-i="'+i+'" data-j="'+j+'"';
+ return '<label class="ex-field"><span>'+exEsc(label)+'</span><input type="text" '+common+' value="'+exEsc(value)+'"></label>';
 }
+function exRender(scroll=false){
+ if(state.screen!=='control')return;
+ controlView='final2';exDraft();const a=exCurrent;
+ const top='<button type="button" class="control-back-btn" data-ex-action="back">← Все итоговые занятия</button>';
+ const hero='<section class="control-hero ex-hero"><div class="control-kicker">ПРОБНАЯ КОНТРОЛЬНАЯ</div><h2 tabindex="-1" id="exHeading">Итог 2</h2><p>Холиномиметики → адреноблокаторы включительно</p></section>';
+ if(!a){
+  screenEl.innerHTML='<div class="control-page ex-page">'+top+hero+
+   '<section class="control-classification"><h3>Одна попытка, пять этапов</h3><ol>'+EX_LABELS.map(x=>'<li>'+exEsc(x)+'</li>').join('')+'</ol><p>После сдачи этапа ответы не меняются. Разбор и обе оценки появятся в конце. Черновик сохраняется на этом устройстве.</p><div class="control-classification-actions">'+
+   exBtn('start-a','Начать вариант А')+exSecondary('start-b','Начать вариант Б')+'</div></section></div>';
+ }else{
+  const steps='<ol class="ex-stepper" aria-label="Этапы">'+EX_LABELS.map((n,i)=>'<li '+(i===a.stage?'aria-current="step"':'')+' class="'+(i<a.stage?'ex-done':'')+'">'+(i<a.stage?'✓ ':String(i+1)+'. ')+exEsc(n)+'</li>').join('')+'</ol>';
+  const content=a.stage===5?exReport(a):exStage(a);
+  screenEl.innerHTML='<div class="control-page ex-page">'+top+hero+steps+'<section class="control-classification ex-body"><div class="control-kicker">ВАРИАНТ '+a.variant+'</div>'+content+'</section></div>';
+ }
+ if(scroll){(document.querySelector('.ex-body h3')||document.getElementById('exHeading'))?.focus({preventScroll:true});document.querySelector(a?'.ex-body':'#exHeading')?.scrollIntoView({block:'start'});}
+}
+function exStage(a){
+ let content='';
+ if(a.stage===0){
+  content='<p>Впиши раздел и наиболее точную группу или подгруппу. Допустимые сокращения, опечатки и обратный порядок двух полей засчитываются.</p><div class="control-answer-list">'+
+   a.items.map((n,i)=>'<article class="control-answer-row"><div class="control-answer-drug">'+(i+1)+'. '+exEsc(n)+'</div>'+exInput('Раздел','dict',i,0,a.dict[i]?.[0])+exInput('Группа / подгруппа','dict',i,1,a.dict[i]?.[1])+'</article>').join('')+'</div>';
+ }else if(a.stage===1){
+  content='<p>Выпиши четыре учебных рецепта без подсказок к дозировке. Сигнатура по-русски. Если в инструкции не задано отдельное время применения, так и напиши. Количество для отпуска указано в условии и не является длительностью курса.</p><p class="ex-note">Не для назначения лечения. Взяты только препараты из кафедрального списка. Учебные сигнатуры сверены с инструкциями; они не заменяют твои кафедральные эталоны.</p>'+
+   EX_RX.map((r,i)=>'<article class="ex-rx"><h4>'+(i+1)+'. '+exEsc(r.title)+'</h4><p>'+exEsc(r.prompt)+'</p><div class="ex-rp"><strong>Rp.:</strong><div class="ex-fields">'+EX_RX_LABELS.map((s,j)=>exInput(s,'rx',i,j,a.rx[i][j])).join('')+'</div><strong>D. S.:</strong><div class="ex-fields">'+EX_SIG_LABELS.map((s,j)=>exInput(s,'rx',i,j+4,a.rx[i][j+4])).join('')+'</div></div></article>').join('');
+ }else if(a.stage===2){
+  const g=EX_GROUPS[a.group];
+  content='<p>Перечисли все препараты этой группы через запятую или с новой строки. Порядок не важен; лишние препараты уменьшают балл.</p><div class="ex-prompt">'+exEsc(EX_SECTIONS[g.sec][0])+'<br><strong>'+exEsc(g.title)+'</strong></div><label class="ex-field">Препараты группы<textarea rows="5" data-ex-input="list" maxlength="1600" spellcheck="false">'+exEsc(a.list)+'</textarea></label>';
+ }else if(a.stage===3){
+  content=exPuzzle(a);
+ }else{
+  const c=CASES[a.caseId],nodes=exCaseNodes(a.caseId);
+  content='<p class="ex-note">Учебная ситуация. Разбор появится после сдачи всей работы.</p><div class="ex-prompt">'+exEsc(c.intro)+'</div>'+
+   nodes.map((node,i)=>'<fieldset class="ex-case"><legend>'+(i+1)+'. '+exEsc(node.question)+'</legend>'+a.caseOrder[i].map(j=>'<label class="ex-option"><input type="radio" name="ex-case-'+i+'" data-ex-input="case" data-i="'+i+'" value="'+j+'" '+(a.caseAnswers[i]===j?'checked':'')+'><span>'+exEsc(node.options[j].text)+'</span></label>').join('')+'</fieldset>').join('')+
+   '<label class="ex-field">Обоснование для самопроверки (не оценивается автоматически)<textarea rows="3" data-ex-input="why" maxlength="1600">'+exEsc(a.why)+'</textarea></label>';
+ }
+ const last=a.stage===4;
+ return '<h3 tabindex="-1">'+(a.stage+1)+'. '+EX_LABELS[a.stage]+'</h3>'+content+
+  '<p id="exError" class="ex-error" role="status"></p><div class="control-classification-actions">'+
+  (exPending==='submit'?exBtn('confirm',last?'Да, сдать работу':'Да, сдать этап')+exSecondary('edit','Продолжить редактирование'):
+   exBtn('ask-submit',last?'Сдать работу и получить оценки':'Сдать этап')+
+   exSecondary('back','Выйти с сохранением черновика'))+'</div>'+
+  (exPending==='submit'?'<p class="ex-note">После сдачи изменить ответы уже нельзя. Пустые ответы не засчитываются.</p>':'');
+}
+function exPuzzle(a){
+ const code='<svg viewBox="0 0 640 400" role="img" aria-label="Окончание мотонейрона, синаптическая щель и концевая пластинка">'+
+ '<defs><linearGradient id="exPre" x2="0" y2="1"><stop stop-color="#b9e6d9"/><stop offset="1" stop-color="#83b5a8"/></linearGradient><linearGradient id="exPost" x2="0" y2="1"><stop stop-color="#d5c6e7"/><stop offset="1" stop-color="#8f7eaf"/></linearGradient></defs>'+
+ '<rect x="1" y="1" width="638" height="398" rx="22" fill="#14182a"/><path d="M75 41h490q25 0 25 25v69q0 54-67 54H117q-67 0-67-54V66q0-25 25-25z" fill="url(#exPre)" stroke="#d4f7eb" stroke-width="3"/>'+
+ '<text x="320" y="31" text-anchor="middle" fill="#bcf0dd" font-size="17">Окончание мотонейрона</text>'+
+ '<path d="M67 269h103q12 0 12 13v59q0 12 13 12t13-12v-57q0-15 17-15h112q11 0 11 13v59q0 12 14 12t13-12v-57q0-15 16-15h129q11 0 11 13v59q0 12 14 12t13-12v-57q0-15 14-15h32v107H67z" fill="url(#exPost)" stroke="#ead7ff" stroke-width="3"/>'+
+ '<path d="M73 253H569" stroke="#f4cba2" stroke-width="2" opacity=".8" stroke-dasharray="4 5"/><text x="320" y="231" text-anchor="middle" fill="#f3dcc3" font-size="16">Синаптическая щель</text>'+
+ '<text x="321" y="389" text-anchor="middle" fill="#eddcf9" font-size="17">Мембрана мышечного волокна</text>'+
+ '<g fill="none" stroke="#fff0f8" stroke-width="2" opacity=".53"><circle cx="185" cy="111" r="22"/><circle cx="259" cy="91" r="15"/><circle cx="335" cy="140" r="20"/><circle cx="439" cy="112" r="20"/><path d="M448 177v24m12-24v24 M151 262v15m17-15v15" /></g></svg>';
+ const positions=[[28.9,27.7],[70.9,47],[23.6,55],[64,63.1],[85.1,83],[25.1,67.1]];
+ const targets=EX_PUZZLE.map((part,i)=>{
+  const selected=Object.keys(a.places).find(k=>a.places[k]===part.id),item=EX_PUZZLE.find(x=>x.id===selected),[x,y]=positions[i];
+  return '<button type="button" class="ex-target '+(item?'ex-filled':'')+'" style="left:'+x+'%;top:'+y+'%" data-ex-action="target" data-id="'+part.id+'" data-ex-target="'+part.id+'" aria-label="Место '+(i+1)+(item?', '+exEsc(item.name)+', убрать или заменить':'')+'">'+exEsc(item?.symbol??i+1)+'</button>';
+ }).join('');
+ const pieces=a.order.map(id=>{
+  const x=EX_PUZZLE.find(p=>p.id===id);if(!x)return '';
+  return '<button type="button" class="control-synapse-part '+(exSelected===id?'is-selected':'')+'" draggable="'+(a.places[id]?'false':'true')+'" data-ex-piece="'+id+'" data-ex-action="piece" data-id="'+id+'" aria-pressed="'+(exSelected===id)+'" '+(a.places[id]?'disabled':'')+'><span class="part-symbol">'+exEsc(x.symbol)+'</span><span>'+exEsc(x.name)+'</span></button>';
+ }).join('');
+ return '<p>Собери нервно-мышечный синапс. Выбери деталь и нажми на место или перетащи её. Чтобы убрать уже поставленную деталь, нажми на неё ещё раз.</p><div class="ex-puzzle">'+code+targets+'</div><div class="control-synapse-parts">'+pieces+'</div><p class="ex-note" role="status">'+
+ (exSelected?'Выбрано: '+exEsc(EX_PUZZLE.find(x=>x.id===exSelected)?.name)+'. Нажми на место.':'Расставлено: '+Object.keys(a.places).length+' из '+EX_PUZZLE.length)+'</p>';
+}
+function exSetPlace(target,part){
+ const a=exDraft();
+ if(!a||a.stage!==3||!EX_PUZZLE.some(x=>x.id===target))return;
+ for(const id of Object.keys(a.places))if(a.places[id]===target)delete a.places[id];
+ if(EX_PUZZLE.some(x=>x.id===part))a.places[part]=target;
+ exSelected='';exSave();exRender();
+ document.querySelector('[data-ex-target="'+target+'"]')?.focus({preventScroll:true});
+}
+function exSubmit(){
+ const a=exDraft();if(!a||a.stage>=5)return;
+ if(a.stage===0){
+  const checks=a.items.map((n,i)=>exDictGrade(n,a.dict[i]));a.scores.push({earned:checks.filter(Boolean).length,possible:20,checks});
+ }else if(a.stage===1){
+  const checks=EX_RX.map((r,i)=>exRxGrade(r,a.rx[i]));
+  a.scores.push({earned:checks.filter(c=>c.every(Boolean)).length,possible:EX_RX.length,checks});
+ }else if(a.stage===2){
+  a.scores.push(exListing(a.list,EX_GROUPS[a.group]));
+ }else if(a.stage===3){
+  a.scores.push({earned:EX_PUZZLE.filter(p=>a.places[p.id]===p.id).length,possible:EX_PUZZLE.length});
+ }else{
+  const nodes=exCaseNodes(a.caseId),checks=nodes.map((n,i)=>n.options[a.caseAnswers[i]]?.type==='good');a.scores.push({earned:checks.filter(Boolean).length,possible:nodes.length,checks});
+ }
+ a.stage++;exSelected=exPending='';exSave();exRender(true);
+}
+function exPrimary(n){return n===20?5:n>=15?4:n>=12?3:2;}
+function exSecondaryGrade(n,p){return n===p?5:n/p>=.75?4:n/p>=.6?3:2;}
+function exStatus(ok){return ok?'<span class="ex-ok">Зачтено</span>':'<span class="ex-miss">Не зачтено</span>';}
+function exDetail(title,body){return '<details class="ex-result"><summary>'+exEsc(title)+'</summary>'+body+'</details>';}
+function exReport(a){
+ const one=a.scores[0],earned=a.scores.slice(1).reduce((t,s)=>t+s.earned,0),possible=a.scores.slice(1).reduce((t,s)=>t+s.possible,0);
+ const grade1=exPrimary(one.earned),grade2=exSecondaryGrade(earned,possible);
+ const dict=a.items.map((n,i)=>'<li><b>'+exEsc(n)+'</b> '+exStatus(one.checks[i])+'<br>Твой ответ: '+exEsc(a.dict[i]?.filter(Boolean).join(' → ')||'—')+'<br>Эталон: '+exEsc(exPath(n))+'</li>').join('');
+ const rx=EX_RX.map((r,i)=>'<article class="ex-rx"><h4>'+exEsc(r.title)+' · '+(a.scores[1].checks[i].every(Boolean)?'1':'0')+'/1</h4><ul>'+
+  [...EX_RX_LABELS,...EX_SIG_LABELS].map((s,j)=>'<li>'+exEsc(s)+': '+exEsc(a.rx[i][j]||'—')+' · '+exStatus(a.scores[1].checks[i][j])+'</li>').join('')+
+  '</ul><p><b>Учебный эталон</b></p><pre>'+exEsc(r.example)+'</pre><p><a href="'+exEsc(r.source)+'" target="_blank" rel="noopener noreferrer">Инструкция к препарату</a></p></article>').join('');
+ const ls=a.scores[2],g=EX_GROUPS[a.group],listing='<p><b>'+exEsc(g.title)+'</b></p><p>Твой ответ: '+exEsc(a.list||'—')+'</p><p>Эталон: '+exEsc(g.drugs.map(d=>d.drug).join(', '))+'</p><p>Пропущено: '+exEsc(ls.missed.join(', ')||'нет')+'. Лишнее: '+exEsc(ls.extra.join(', ')||'нет')+'.</p>';
+ const diagram='<ol class="ex-review">'+EX_PUZZLE.map(p=>'<li>'+exStatus(a.places[p.id]===p.id)+' <strong>'+exEsc(p.name)+'</strong><br>'+exEsc(p.explain)+'</li>').join('')+'</ol>';
+ const nodes=exCaseNodes(a.caseId),clin=nodes.map((n,i)=>'<article><p><b>'+exEsc(n.question)+'</b></p><p>Твой выбор: '+exEsc(n.options[a.caseAnswers[i]]?.text||'—')+'</p><p>'+exStatus(a.scores[4].checks[i])+' · '+exEsc(n.options.find(x=>x.type==='good').feedback)+'</p></article>').join('')+'<p>Твоё обоснование: '+exEsc(a.why||'—')+'</p>';
+ return '<h3 tabindex="-1">Итоговая ведомость · Итог 2</h3><div class="control-variants"><article class="control-variant"><h4>Основная оценка: '+grade1+'</h4><p>Диктант: '+one.earned+' / 20</p><p>20 → 5; 15–19 → 4; 12–14 → 3; 0–11 → 2.</p></article><article class="control-variant"><h4>Вторая оценка: '+grade2+'</h4><p>Рецепты, перечисление, рисунок и задача: '+earned+' / '+possible+'</p><p>Пробная шкала: 100% → 5; от 75% → 4; от 60% → 3; ниже → 2.</p></article></div>'+
+ [dict?'<ol class="ex-review">'+dict+'</ol>':'',rx,listing,diagram,clin].map((x,i)=>exDetail(EX_LABELS[i]+': '+a.scores[i].earned+' / '+a.scores[i].possible,x)).join('')+
+ '<div class="control-classification-actions">'+exBtn('new-attempt','Начать новую попытку')+'</div>';
+}
+function exOpen(){
+ if(state.screen!=='control')setScreen('control');
+ exPending=exSelected='';exRender(true);
+}
+function exClick(button){
+ const act=button.dataset.exAction,id=button.dataset.id,a=exDraft();
+ if(act==='open'){exOpen();return;}
+ if(act==='back'){exSave();exPending=exSelected='';controlView='list';screenEl.innerHTML=renderControl();document.querySelector('[data-ex-action="open"]')?.focus();return;}
+ if(act==='start-a'||act==='start-b'){exStart(act==='start-b'?1:0);return;}
+ if(!a)return;
+ if(act==='new-attempt'&&a.stage===5){exStart(a.variant==='А'?1:0);return;}
+ if(act==='ask-submit'){exPending='submit';exRender();document.querySelector('[data-ex-action="confirm"]')?.focus({preventScroll:true});return;}
+ if(act==='edit'){exPending='';exRender();return;}
+ if(act==='confirm'&&exPending==='submit'){exSubmit();return;}
+ if(act==='piece'&&a.stage===3&&!a.places[id]){exSelected=exSelected===id?'':id;exRender();document.querySelector('[data-ex-piece="'+id+'"]')?.focus({preventScroll:true});return;}
+ if(act==='target'){exSetPlace(id,exSelected);}
+}
+function bindFinalTwo(){
+ screenEl.addEventListener('click',event=>{
+  const b=event.target.closest('[data-ex-action]');if(!b||state.screen!=='control')return;
+  try{exClick(b);}catch(e){console.error(e);const x=document.getElementById('exError');if(x)x.textContent='Не удалось сохранить действие. Черновик остался на месте.';}
+ });
+ screenEl.addEventListener('input',event=>{
+  const b=event.target;if(state.screen!=='control'||!b.dataset.exInput)return;const a=exDraft();if(!a)return;
+  const i=+b.dataset.i,j=+b.dataset.j;
+  switch(b.dataset.exInput){
+   case 'dict':if(a.stage!==0)return;(a.dict[i]??=[])[j]=b.value;break;
+   case 'rx':if(a.stage!==1)return;a.rx[i][j]=b.value;break;
+   case 'list':if(a.stage!==2)return;a.list=b.value;break;
+   case 'case':if(a.stage!==4)return;a.caseAnswers[i]=+b.value;break;
+   case 'why':if(a.stage!==4)return;a.why=b.value;break;
+   default:return;
+  }
+  exSave();
+ });
+ screenEl.addEventListener('dragstart',e=>{const x=e.target.closest('[data-ex-piece]');if(!x||x.disabled)return;exDragging=x.dataset.exPiece;e.dataTransfer.setData('text/plain',exDragging);});
+ screenEl.addEventListener('dragend',()=>{exDragging='';});
+ screenEl.addEventListener('dragover',e=>{if(exDragging&&e.target.closest('[data-ex-target]'))e.preventDefault();});
+ screenEl.addEventListener('drop',e=>{const x=e.target.closest('[data-ex-target]');if(!x||!exDragging)return;e.preventDefault();const p=exDragging;exDragging='';exSetPlace(x.dataset.exTarget,p);});
+}
+
 
 let offlineStatus='Подготавливаем офлайн-доступ…';
 function setOfflineStatus(text){
@@ -5354,6 +5346,7 @@ function bootPharmStudy(){
     else if(new URLSearchParams(location.search).get('eye')==='3d')openEye3D();
     else if(new URLSearchParams(location.search).get('kidney')==='3d')openKidney3D();
     else if(new URLSearchParams(location.search).get('liver')==='3d')openLiver3D();
+    else if(new URLSearchParams(location.search).get('control')==='2')exOpen();
     else setScreen('dashboard');
     if(!screenEl.children.length)throw new Error('Главная страница не отрисовала содержимое');
   }catch(err){
@@ -5365,41 +5358,7 @@ function bootPharmStudy(){
   }
 }
 
-/* Обработчики контроля на корневом контейнере в capture-фазе.
-   Так клик перехватывается до возможных обработчиков вложенных компонентов. */
-screenEl.addEventListener('click',function(event){
- const button=event.target.closest('[data-control-action]');
- if(!button||!screenEl.contains(button))return;
- const action=button.dataset.controlAction;
- try{
-  if(action==='start-final-attempt')startControlFinalAttempt();
-  else if(action==='finish-final-attempt')finishControlFinalAttempt();
-  else if(action==='restart-final-attempt')restartControlFinalAttempt();
-  else if(action==='open-final')openControlFinal(Number(button.dataset.controlNumber||2));
-  else if(action==='back-list')backToControlList();
-  else if(action==='generate-dictation')generateControlDictation();
-  else if(action==='start-dictation')startControlDictation(Number(button.dataset.controlIndex||0));
-  else if(action==='restart-dictation'){if(!controlFinalAttempt)startControlDictation(Number(controlDictationAttempt?.variant||0));}
-  else if(action==='dictation-to-variants'){if(!controlFinalAttempt){controlDictationAttempt=null;renderControlDictationVariants();}}
-  else if(action==='submit-dictation')submitControlDictation();
-  else if(action==='start-classification')startControlClassification();
-  else if(action==='check-classification')checkControlClassification();
-  else if(action==='next-classification')nextControlClassification();
-  else if(action==='cancel-classification')cancelControlClassification();
-  else return;
-  event.preventDefault();
-  event.stopPropagation();
- }catch(error){
-  console.error('Ошибка задания Итога 2:',error);
-  const root=document.getElementById('controlDictationResults')||document.getElementById('controlClassificationResults');
-  if(root)root.innerHTML='<div class="control-dictation-empty" role="alert">Ошибка задания: '+escapeHtml(error&&error.message?error.message:String(error))+'</div>';
- }
-},true);
-screenEl.addEventListener('input',function(event){
- const field=event.target.closest('[data-control-input]');
- if(!field||!screenEl.contains(field))return;
- updateControlDictationAnswer(Number(field.dataset.controlIndex),field.dataset.controlField,field.value);
-},true);
+bindFinalTwo();
 
 if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded',bootPharmStudy,{once:true});
