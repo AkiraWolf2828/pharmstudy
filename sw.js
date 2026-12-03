@@ -1,9 +1,10 @@
-const CACHE = 'pharmstudy-offline-v23';
+const CACHE = 'pharmstudy-offline-v24';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const CHOL_CACHE='pharmstudy-cholinergic-v1';
 const ADR_CACHE='pharmstudy-adrenergic-v1';
 const MUSCLE_CACHE='pharmstudy-muscle-v1';
+const EYE_CACHE='pharmstudy-eye-v1';
 const home = new URL('index.html', self.registration.scope).href;
 const synapse = new URL('adrenergic-synapse.html', self.registration.scope).href;
 const authorLogo = new URL('pharmstudy-author-hq-v1.svg', self.registration.scope).href;
@@ -16,6 +17,7 @@ const oldLungs=['lungs-3d-v3.html','lungs-3d-v2.html','lungs-3d-v1.html'].map(fi
 const chol3D = new URL('cholinergic-3d-v1.html', self.registration.scope).href;
 const adr3D = new URL('adrenergic-3d-v1.html', self.registration.scope).href;
 const muscle3D = new URL('muscle-3d-v1.html', self.registration.scope).href;
+const eye3D = new URL('eye-3d-v1.html', self.registration.scope).href;
 const assets = [home, synapse, authorLogo, appIcon, manifest];
 
 self.addEventListener('install', event => {
@@ -97,6 +99,19 @@ function getMuscle3DBundle(){
   })().catch(()=>Response.error()).finally(()=>{muscleDownload=null;});
   return muscleDownload.then(response=>response.clone());
 }
+let eyeDownload;
+function getEye3DBundle(){
+  if(eyeDownload)return eyeDownload.then(response=>response.clone());
+  eyeDownload=(async()=>{
+    let cache;
+    try{cache=await caches.open(EYE_CACHE);const saved=await cache.match(eye3D);if(saved?.ok)return saved;}catch{}
+    const response=await fetch(eye3D,{cache:'no-cache',signal:AbortSignal.timeout(27000)});
+    if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return Response.error();
+    try{await cache?.put(eye3D,response.clone());}catch{}
+    return response;
+  })().catch(()=>Response.error()).finally(()=>{eyeDownload=null;});
+  return eyeDownload.then(response=>response.clone());
+}
 self.addEventListener('message',event=>{
   if(event.data?.type==='pharm-prepare-lungs'&&event.ports?.[0]){
     event.waitUntil(getLungsBundle().then(async()=>{
@@ -121,6 +136,7 @@ self.addEventListener('fetch', event => {
   if(shell===chol3D){event.respondWith(getChol3DBundle());return;}
   if(shell===adr3D){event.respondWith(getAdr3DBundle());return;}
   if(shell===muscle3D){event.respondWith(getMuscle3DBundle());return;}
+  if(shell===eye3D){event.respondWith(getEye3DBundle());return;}
   if(oldLungs.includes(shell)){event.respondWith(caches.open(LUNG_CACHE).then(async cache=>(await cache.match(shell))||fetch(event.request)));return;}
   if(shell===oldHeart){event.respondWith(caches.open(VISUAL_CACHE).then(async cache=>(await cache.match(oldHeart))||fetch(event.request)));return;}
   const asset = shell === self.registration.scope ? home : shell;
