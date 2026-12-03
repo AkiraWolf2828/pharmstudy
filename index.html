@@ -3398,7 +3398,18 @@ async function switchMuscleView(next){
    if(!current())return;
    muscle3DLabel(saved?'Открываю сохранённую 3D-модель…':'Загружаю 3D-модель для работы без интернета…');
    const frame=document.createElement('iframe');frame.title='Скелетная мышца: интерактивный объёмный разрез';
-   frame.src=MUSCLE_3D_FILE;
+   // If the previous worker is still active, it cannot route this new file
+   // even though it has already been saved. The bundle is self-contained.
+   let offlineUrl='';
+   if(saved&&!navigator.onLine){
+     try{
+       const cached=await (await caches.open(MUSCLE_3D_CACHE)).match(new URL(MUSCLE_3D_FILE,document.baseURI).href);
+       if(cached?.ok)offlineUrl=URL.createObjectURL(await cached.blob());
+     }catch{}
+     if(!current()){if(offlineUrl)URL.revokeObjectURL(offlineUrl);return;}
+   }
+   frame.src=offlineUrl||MUSCLE_3D_FILE;
+   if(offlineUrl)frame.addEventListener('load',()=>URL.revokeObjectURL(offlineUrl),{once:true});
    const fail=()=>{
      if(!frame.isConnected||frame.dataset.ready)return;
      host.replaceChildren();muscle3DLabel('Не удалось открыть 3D-модель. Схема 2D доступна в соседней вкладке. Для повтора открой «3D-модель» ещё раз.');
