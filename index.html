@@ -926,6 +926,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 .classification-drug-details{padding-top:16px;border-top:1px solid color-mix(in srgb,var(--text-muted) 17%,transparent);font-size:13px;line-height:1.8;overflow-wrap:anywhere}
 .classification-drug-details p{margin:0 0 11px}
 .classification-drug-details p:last-child{margin-bottom:0}
+.drug-study-block{margin:0 0 11px;padding:12px 14px;background:var(--card-2);border:1px solid var(--border);border-radius:11px;border-inline-start:3px solid var(--mint)}
+.drug-study-block[data-study-part="use"]{border-inline-start-color:var(--lavender-deco)}
+.drug-study-block[data-study-part="limits"],.drug-study-block[data-study-part="reactions"]{border-inline-start-color:var(--warm)}
+.drug-study-block h3,.drug-study-block summary{margin:0 0 7px;font-size:14px;line-height:1.35;color:var(--text);font-weight:750}
+.drug-study-block summary{cursor:pointer}
+.drug-study-block p{margin:0 0 7px}
+.drug-study-block p:last-child{margin:0}
+.drug-study-block strong{font-weight:700}
+.classification-drug-details .drug-study-scope,.drug-study-missing{color:var(--text-muted)}
+.drug-study-extra{border-inline-start-color:var(--border)}
+@media(max-width:600px){.drug-study-block{padding:10px 11px}.classification-drug-details{line-height:1.65}}
 @keyframes classificationFadeIn{from{opacity:0}to{opacity:1}}
 @keyframes classificationCardIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:600px){
@@ -1327,6 +1338,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 <script src="fall-arr-v1.js"></script>
 <script src="fall-bp-v1.js"></script>
 <script src="fall-gi-v1.js"></script>
+<script src="fall-card-layout-v1.js"></script>
 <script>
 const pharmEmblem=document.querySelector('link[rel="icon"]').getAttribute('href');
 document.documentElement.style.setProperty('--pharm-emblem','url("'+pharmEmblem+'")');
@@ -4667,7 +4679,7 @@ function openClassificationDrugCard(cardIndex,drugIndex){
     <h2>${drug}</h2>
     <div class="classification-drug-group">${card.title||''}</div>
     ${card.desc?`<p class="classification-drug-summary">${card.desc}</p>`:''}
-    <div class="classification-drug-details">${card.details||(!card.studyNotes?'Подробное описание для этой позиции пока не добавлено.':'')}${card.studyNotes?renderFallNoteBlocks(card.studyNotes):''}</div>
+    <div class="classification-drug-details">${typeof renderFallCardLayout==='function'?renderFallCardLayout(card):(card.details||(!card.studyNotes?'Подробное описание для этой позиции пока не добавлено.':''))+(card.studyNotes?renderFallNoteBlocks(card.studyNotes):'')}</div>
     ${card.section==='Средства для анестезии'?renderAnesthesiaRecipe(drug):''}
   </article>`;
   overlay.addEventListener('click',event=>{if(event.target===overlay)closeCard()});

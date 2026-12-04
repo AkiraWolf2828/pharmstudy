@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v36';
+const CACHE = 'pharmstudy-offline-v37';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const CHOL_CACHE='pharmstudy-cholinergic-v1';
@@ -26,7 +26,8 @@ const ihdNotes = new URL("fall-ihd-v1.js", self.registration.scope).href;
 const arrNotes = new URL("fall-arr-v1.js", self.registration.scope).href;
 const bpNotes = new URL("fall-bp-v1.js", self.registration.scope).href;
 const giNotes = new URL("fall-gi-v1.js", self.registration.scope).href;
-const assets = [home, synapse, authorLogo, appIcon, manifest, ihdNotes, arrNotes, bpNotes, giNotes];
+const cardLayout = new URL("fall-card-layout-v1.js", self.registration.scope).href;
+const assets = [home, synapse, authorLogo, appIcon, manifest, ihdNotes, arrNotes, bpNotes, giNotes, cardLayout];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(assets.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
