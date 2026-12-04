@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v32';
+const CACHE = 'pharmstudy-offline-v33';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const CHOL_CACHE='pharmstudy-cholinergic-v1';
@@ -22,7 +22,8 @@ const muscle3D = new URL('muscle-3d-v1.html', self.registration.scope).href;
 const eye3D = new URL('eye-3d-v1.html', self.registration.scope).href;
 const kidney3D = new URL('kidney-3d-v1.html', self.registration.scope).href;
 const liver3D = new URL('liver-3d-v1.html', self.registration.scope).href;
-const assets = [home, synapse, authorLogo, appIcon, manifest];
+const ihdNotes = new URL("fall-ihd-v1.js", self.registration.scope).href;
+const assets = [home, synapse, authorLogo, appIcon, manifest, ihdNotes];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(assets.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
