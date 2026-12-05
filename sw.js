@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v41';
+const CACHE = 'pharmstudy-offline-v42';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const CHOL_CACHE='pharmstudy-cholinergic-v1';
@@ -26,12 +26,13 @@ const ihdNotes = new URL("fall-ihd-v1.js", self.registration.scope).href;
 const arrNotes = new URL("fall-arr-v1.js", self.registration.scope).href;
 const bpNotes = new URL("fall-bp-v1.js", self.registration.scope).href;
 const giNotes = new URL("fall-gi-v1.js", self.registration.scope).href;
-const cardLayout = new URL("fall-card-layout-v5.js", self.registration.scope).href;
+const cardLayout = new URL("fall-card-layout-v6.js", self.registration.scope).href;
 const oralChol = new URL("fall-oral-chol-v1.js", self.registration.scope).href;
 const oralBlock = new URL("fall-oral-block-v1.js", self.registration.scope).href;
 const oralAdr = new URL("fall-oral-adr-v1.js", self.registration.scope).href;
 const oralAdrenoblock = new URL("fall-oral-adrenoblock-v1.js", self.registration.scope).href;
-const assets = [home, synapse, authorLogo, appIcon, manifest, ihdNotes, arrNotes, bpNotes, giNotes, cardLayout, oralChol, oralBlock, oralAdr, oralAdrenoblock];
+const oralAnesthesia = new URL("fall-oral-anesthesia-v1.js", self.registration.scope).href;
+const assets = [home, synapse, authorLogo, appIcon, manifest, ihdNotes, arrNotes, bpNotes, giNotes, cardLayout, oralChol, oralBlock, oralAdr, oralAdrenoblock, oralAnesthesia];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(assets.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
