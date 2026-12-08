@@ -1348,6 +1348,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-seri
 <script src="fall-oral-cns-v1.js"></script>
 <script src="fall-oral-cns-active-v2.js"></script>
 <script src="fall-card-layout-v10.js"></script>
+<script src="control-final3-v1.js"></script>
 <script>
 const pharmEmblem=document.querySelector('link[rel="icon"]').getAttribute('href');
 document.documentElement.style.setProperty('--pharm-emblem','url("'+pharmEmblem+'")');
@@ -5139,7 +5140,7 @@ function exSecondary(action,label,opt=''){
 function renderControl(){
  const a=exDraft();
  return '<div class="control-page"><section class="control-hero"><div class="control-hero-icon">📋</div><div class="control-kicker">ИТОГОВАЯ ПОДГОТОВКА</div><h2>Контроль знаний</h2><p>Пробная работа в формате кафедрального занятия.</p></section>'+
- '<button class="control-final-card" type="button" data-ex-action="open"><span class="control-final-card-icon">②</span><span class="control-final-card-copy"><strong>Итог 2</strong><small>Диктант, четыре рецепта, перечисление, схема, клиническая задача'+(a&&a.stage<5?' · попытка сохранена':'')+'</small></span><span class="control-final-card-arrow" aria-hidden="true">→</span></button></div>';
+ '<button class="control-final-card" type="button" data-ex-action="open"><span class="control-final-card-icon">②</span><span class="control-final-card-copy"><strong>Итог 2</strong><small>Диктант, четыре рецепта, перечисление, схема, клиническая задача'+(a&&a.stage<5?' · попытка сохранена':'')+'</small></span><span class="control-final-card-arrow" aria-hidden="true">→</span></button>'+(finalThree?.card()||'')+'</div>';
 }
 function exInput(label,kind,i,j,value,max=160){
  const common='autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="'+max+'" data-ex-input="'+kind+'" data-i="'+i+'" data-j="'+j+'"';
@@ -5447,6 +5448,7 @@ function bootPharmStudy(){
     else if(new URLSearchParams(location.search).get('kidney')==='3d')openKidney3D();
     else if(new URLSearchParams(location.search).get('liver')==='3d')openLiver3D();
     else if(new URLSearchParams(location.search).get('control')==='2')exOpen();
+    else if(new URLSearchParams(location.search).get('control')==='3'&&finalThree)finalThree.open();
     else setScreen('dashboard');
     if(!screenEl.children.length)throw new Error('Главная страница не отрисовала содержимое');
   }catch(err){
@@ -5458,6 +5460,11 @@ function bootPharmStudy(){
   }
 }
 
+const finalThree=window.createPharmFinal3?.({
+ classification:DEPARTMENT_REFERENCE_CLASSIFICATION,shell:screenEl,
+ currentScreen:()=>state.screen,navigate:()=>setScreen('control'),
+ renderMenu:()=>setScreen('control'),phrase:exPhrase,shuffle:exShuffle,esc:exEsc,grade:exPrimary,
+});
 bindFinalTwo();
 
 if(document.readyState==='loading'){

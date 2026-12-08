@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v47';
+const CACHE = 'pharmstudy-offline-v48';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const CHOL_CACHE='pharmstudy-cholinergic-v1';
@@ -36,7 +36,8 @@ const oralAnalgesic = new URL("fall-oral-analgesic-v1.js", self.registration.sco
 const oralAntipsychotic = new URL("fall-oral-antipsychotic-v1.js", self.registration.scope).href;
 const oralCns = new URL("fall-oral-cns-v1.js", self.registration.scope).href;
 const oralCnsActive = new URL("fall-oral-cns-active-v2.js", self.registration.scope).href;
-const assets = [home, synapse, authorLogo, appIcon, manifest, ihdNotes, arrNotes, bpNotes, giNotes, cardLayout, oralChol, oralBlock, oralAdr, oralAdrenoblock, oralAnesthesia, oralAnalgesic, oralAntipsychotic, oralCns, oralCnsActive];
+const finalThree = new URL("control-final3-v1.js", self.registration.scope).href;
+const assets = [finalThree, home, synapse, authorLogo, appIcon, manifest, ihdNotes, arrNotes, bpNotes, giNotes, cardLayout, oralChol, oralBlock, oralAdr, oralAdrenoblock, oralAnesthesia, oralAnalgesic, oralAntipsychotic, oralCns, oralCnsActive];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(assets.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
