@@ -1,4 +1,4 @@
-const CACHE = 'pharmstudy-offline-v49';
+const CACHE = 'pharmstudy-offline-v50';
 const VISUAL_CACHE = 'pharmstudy-visuals-v1';
 const LUNG_CACHE='pharmstudy-lungs-v1';
 const CHOL_CACHE='pharmstudy-cholinergic-v1';
